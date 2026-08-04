@@ -23,9 +23,21 @@ import {
   X,
 } from "lucide-react";
 import { OrganViewer } from "./OrganViewer";
-import { organById, organs, type Organ, type OrganId } from "../lib/anatomy-data";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useI18n } from "../lib/i18n/context";
+import { type Organ, type OrganId } from "../lib/anatomy-data";
 
 type Modal = "lesson" | "quiz" | "animation" | "system" | null;
+
+/** Renders `text` with `\n` turned into line breaks. */
+function multiline(text: string) {
+  return text.split("\n").map((line, index) => (
+    <span key={index}>
+      {index > 0 ? <br /> : null}
+      {line}
+    </span>
+  ));
+}
 
 /**
  * Renders an organ illustration, or its accent glyph for organs that ship as a
@@ -67,6 +79,7 @@ function OrganArt({
 }
 
 export function AnatomyApp() {
+  const { t, dict, organs, organById } = useI18n();
   const [organId, setOrganId] = useState<OrganId>("heart");
   const [autoRotate, setAutoRotate] = useState(true);
   const [compare, setCompare] = useState(false);
@@ -79,7 +92,7 @@ export function AnatomyApp() {
   const reference = organById[organId === "heart" ? "brain" : "heart"];
   const filteredOrgans = useMemo(
     () => organs.filter((item) => `${item.name} ${item.system}`.toLowerCase().includes(query.toLowerCase())),
-    [query],
+    [query, organs],
   );
 
   useEffect(() => {
@@ -113,31 +126,34 @@ export function AnatomyApp() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <button className="brand" type="button" onClick={() => selectOrgan("heart")} aria-label="Anatomy Atelier home">
+        <button className="brand" type="button" onClick={() => selectOrgan("heart")} aria-label={dict.brandHome}>
           <strong>Anatomy Atelier<sup>✦</sup></strong>
-          <em>Learn anatomy like an artist</em>
+          <em>{dict.tagline}</em>
         </button>
-        <nav className="main-nav" aria-label="Primary navigation">
-          <button className="active"><Compass size={17} /> Explore</button>
-          <button><BrainCircuit size={17} /> Systems</button>
-          <button onClick={() => setModal("lesson")}><BookOpen size={17} /> Lessons</button>
-          <button><LibraryBig size={17} /> Library</button>
-          <button><NotebookPen size={17} /> Notes</button>
+        <nav className="main-nav" aria-label={dict.navPrimary}>
+          <button className="active"><Compass size={17} /> {dict.navExplore}</button>
+          <button><BrainCircuit size={17} /> {dict.navSystems}</button>
+          <button onClick={() => setModal("lesson")}><BookOpen size={17} /> {dict.navLessons}</button>
+          <button><LibraryBig size={17} /> {dict.navLibrary}</button>
+          <button><NotebookPen size={17} /> {dict.navNotes}</button>
         </nav>
         <label className="search-box">
           <Search size={17} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search organs, topics…" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={dict.searchPlaceholder} />
         </label>
-        <button className="profile" aria-label="Open learner profile"><span>MA</span><ChevronDown size={15} /></button>
-        <button className="mobile-library-trigger" onClick={() => setMobileLibrary(true)} aria-label="Open organ library"><LibraryBig size={20} /></button>
+        <div className="topbar-end">
+          <LanguageSwitcher />
+          <button className="profile" aria-label={dict.profileOpen}><span>MA</span><ChevronDown size={15} /></button>
+          <button className="mobile-library-trigger" onClick={() => setMobileLibrary(true)} aria-label={dict.mobileLibraryOpen}><LibraryBig size={20} /></button>
+        </div>
       </header>
 
       <div className="workspace">
         <aside className={`organ-library ${mobileLibrary ? "open" : ""}`}>
           <div className="panel-heading">
-            <span>Organ library</span>
-            <button aria-label="Close library" className="mobile-close" onClick={() => setMobileLibrary(false)}><X size={17} /></button>
-            <button aria-label="Saved organs"><Bookmark size={17} /></button>
+            <span>{dict.libraryTitle}</span>
+            <button aria-label={dict.libraryClose} className="mobile-close" onClick={() => setMobileLibrary(false)}><X size={17} /></button>
+            <button aria-label={dict.librarySaved}><Bookmark size={17} /></button>
           </div>
           <div className="organ-list">
             {filteredOrgans.map((item) => (
@@ -151,18 +167,18 @@ export function AnatomyApp() {
                 style={{ "--item-accent": item.accent } as React.CSSProperties}
               >
                 <span className="organ-glyph">
-                  <OrganArt organ={item} asset="thumb" alt={`${item.name} thumbnail`} size={47} />
+                  <OrganArt organ={item} asset="thumb" alt={t("altThumb", { name: item.name })} size={47} />
                 </span>
                 <span><b>{item.name}</b><small>{item.system}</small></span>
                 {organId === item.id && <Heart className="favorite" size={14} fill="currentColor" />}
               </button>
             ))}
           </div>
-          <button className="view-all" onClick={() => setQuery("")}>View all organs <ArrowRight size={14} /></button>
+          <button className="view-all" onClick={() => setQuery("")}>{dict.viewAll} <ArrowRight size={14} /></button>
           <blockquote>
             <Sparkles size={18} />
-            <p>Learning is<br />an act of curiosity.</p>
-            <em>Keep exploring!</em>
+            <p>{multiline(dict.curiosityQuote)}</p>
+            <em>{dict.curiosityCta}</em>
           </blockquote>
         </aside>
 
@@ -175,96 +191,96 @@ export function AnatomyApp() {
         />
 
         <aside className="info-panel" ref={contentRef}>
-          <div className="info-kicker" data-reveal><Heart size={13} fill="currentColor" /> The {organ.name}</div>
+          <div className="info-kicker" data-reveal><Heart size={13} fill="currentColor" /> {t("kickerThe", { name: organ.name })}</div>
           <div className="info-title-row" data-reveal>
             <div><h1>{organ.name}</h1><em>{organ.poetic}</em></div>
             <span className="specimen-stamp">
-              <OrganArt organ={organ} asset="organ" alt={`${organ.name} anatomical illustration`} size={92} />
+              <OrganArt organ={organ} asset="organ" alt={t("altIllustration", { name: organ.name })} size={92} />
             </span>
           </div>
           <p className="description" data-reveal>{organ.description}</p>
           <div className="rule" />
-          <h2 data-reveal>Key facts</h2>
+          <h2 data-reveal>{dict.keyFacts}</h2>
           <dl className="key-facts">
-            <div data-reveal><dt><span>◇</span> Size</dt><dd>{organ.size}</dd></div>
-            <div data-reveal><dt><span>♙</span> Weight</dt><dd>{organ.weight}</dd></div>
-            <div data-reveal><dt><span>⌁</span> Daily</dt><dd>{organ.dailyFact}</dd></div>
-            <div data-reveal><dt><span>⌖</span> Location</dt><dd>{organ.location}</dd></div>
-            <div data-reveal><dt><span>❋</span> Blood supply</dt><dd>{organ.bloodSupply}</dd></div>
-            <div data-reveal><dt><span>◈</span> Function</dt><dd>{organ.function}</dd></div>
+            <div data-reveal><dt><span>◇</span> {dict.factSize}</dt><dd>{organ.size}</dd></div>
+            <div data-reveal><dt><span>♙</span> {dict.factWeight}</dt><dd>{organ.weight}</dd></div>
+            <div data-reveal><dt><span>⌁</span> {dict.factDaily}</dt><dd>{organ.dailyFact}</dd></div>
+            <div data-reveal><dt><span>⌖</span> {dict.factLocation}</dt><dd>{organ.location}</dd></div>
+            <div data-reveal><dt><span>❋</span> {dict.factBlood}</dt><dd>{organ.bloodSupply}</dd></div>
+            <div data-reveal><dt><span>◈</span> {dict.factFunction}</dt><dd>{organ.function}</dd></div>
           </dl>
-          <div className="medical-note" data-reveal><Stethoscope size={16} /><p><b>Medical importance</b>{organ.medical}</p></div>
-          <div className="fun-note" data-reveal><Sparkles size={15} /><p><b>Did you know</b>{organ.funFact}</p></div>
-          <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>View lesson <ArrowRight size={16} /></button>
+          <div className="medical-note" data-reveal><Stethoscope size={16} /><p><b>{dict.medicalTitle}</b>{organ.medical}</p></div>
+          <div className="fun-note" data-reveal><Sparkles size={15} /><p><b>{dict.funTitle}</b>{organ.funFact}</p></div>
+          <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>{dict.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
-            <button onClick={() => setModal("animation")}><Play size={15} /> Animate</button>
-            <button onClick={() => setModal("quiz")}><CircleHelp size={15} /> Quiz</button>
-            <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> Compare</button>
+            <button onClick={() => setModal("animation")}><Play size={15} /> {dict.actAnimate}</button>
+            <button onClick={() => setModal("quiz")}><CircleHelp size={15} /> {dict.actQuiz}</button>
+            <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {dict.actCompare}</button>
           </div>
         </aside>
       </div>
 
       {compare && (
-        <section className="compare-strip" aria-label="Organ comparison">
-          <div className="compare-organ"><OrganArt organ={organ} asset="thumb" alt="" /><span>Comparing</span><strong>{organ.name}</strong><small>{organ.system}</small></div>
-          <b>vs.</b>
-          <div className="compare-organ"><OrganArt organ={reference} asset="thumb" alt="" /><span>Reference</span><strong>{reference.name}</strong><small>{reference.system}</small></div>
-          <dl><div><dt>Primary role</dt><dd>{organ.function}</dd></div><div><dt>Scale</dt><dd>{organ.size}</dd></div></dl>
-          <button onClick={() => setCompare(false)} aria-label="Close comparison"><X size={16} /></button>
+        <section className="compare-strip" aria-label={dict.compareAria}>
+          <div className="compare-organ"><OrganArt organ={organ} asset="thumb" alt="" /><span>{dict.compareComparing}</span><strong>{organ.name}</strong><small>{organ.system}</small></div>
+          <b>{dict.compareVs}</b>
+          <div className="compare-organ"><OrganArt organ={reference} asset="thumb" alt="" /><span>{dict.compareReference}</span><strong>{reference.name}</strong><small>{reference.system}</small></div>
+          <dl><div><dt>{dict.comparePrimaryRole}</dt><dd>{organ.function}</dd></div><div><dt>{dict.compareScale}</dt><dd>{organ.size}</dd></div></dl>
+          <button onClick={() => setCompare(false)} aria-label={dict.compareClose}><X size={16} /></button>
         </section>
       )}
 
-      <section className="learning-cards" aria-label={`${organ.name} learning resources`}>
+      <section className="learning-cards" aria-label={t("learningResources", { name: organ.name })}>
         <article className="curiosity-card">
-          <span>✿</span><p>Learning is<br />an act of curiosity.</p><em>Keep exploring!</em>
+          <span>✿</span><p>{multiline(dict.curiosityQuote)}</p><em>{dict.curiosityCta}</em>
         </article>
         <article>
-          <header><div><em>Microscopic view</em><h3>{organ.tissue}</h3></div><Microscope size={17} /></header>
-          <div className="microscope-visual organ-card-image"><OrganArt organ={organ} asset="microscopic" alt={`${organ.name} microscopic tissue view`} /></div>
-          <button onClick={() => setModal("lesson")}>Explore tissue <ArrowRight size={14} /></button>
+          <header><div><em>{dict.cardMicroTitle}</em><h3>{organ.tissue}</h3></div><Microscope size={17} /></header>
+          <div className="microscope-visual organ-card-image"><OrganArt organ={organ} asset="microscopic" alt={t("altMicro", { name: organ.name })} /></div>
+          <button onClick={() => setModal("lesson")}>{dict.cardMicroCta} <ArrowRight size={14} /></button>
         </article>
         <article>
-          <header><div><em>Compare organs</em><h3>{organ.comparison}</h3></div><Share2 size={17} /></header>
-          <div className="comparison-visual organ-card-image"><OrganArt organ={organ} asset="compare" alt={`${organ.comparison} anatomical comparison`} /></div>
-          <button onClick={() => setCompare(true)}>Open comparison <ArrowRight size={14} /></button>
+          <header><div><em>{dict.cardCompareTitle}</em><h3>{organ.comparison}</h3></div><Share2 size={17} /></header>
+          <div className="comparison-visual organ-card-image"><OrganArt organ={organ} asset="compare" alt={t("altCompare", { comparison: organ.comparison })} /></div>
+          <button onClick={() => setCompare(true)}>{dict.cardCompareCta} <ArrowRight size={14} /></button>
         </article>
         <article>
-          <header><div><em>Function animation</em><h3>{organ.function}</h3></div><Play size={17} /></header>
+          <header><div><em>{dict.cardFuncTitle}</em><h3>{organ.function}</h3></div><Play size={17} /></header>
           {/* The artwork itself is the control, so the play badge inside it is
               decorative rather than a nested button. */}
           <button
             type="button"
             className="function-visual organ-card-image"
             onClick={() => setModal("animation")}
-            aria-label={`Play the ${organ.name.toLowerCase()} function animation`}
+            aria-label={t("cardFuncPlayAria", { name: organ.name })}
           >
             <OrganArt organ={organ} asset="organ" alt="" />
             <i className="function-pulse" />
             <span className="play-badge"><Play size={18} fill="currentColor" /></span>
           </button>
-          <button onClick={() => setModal("animation")}>Play animation <ArrowRight size={14} /></button>
+          <button onClick={() => setModal("animation")}>{dict.cardFuncCta} <ArrowRight size={14} /></button>
         </article>
         <article>
-          <header><div><em>Clinical notes</em><h3>Common conditions</h3></div><FileText size={17} /></header>
+          <header><div><em>{dict.cardClinicalTitle}</em><h3>{dict.cardClinicalHeading}</h3></div><FileText size={17} /></header>
           <ul>{organ.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul>
-          <button onClick={() => setModal("lesson")}>See all <ArrowRight size={14} /></button>
+          <button onClick={() => setModal("lesson")}>{dict.cardClinicalCta} <ArrowRight size={14} /></button>
         </article>
         <article className="system-card">
-          <header><div><em>Where it works</em><h3>{organ.system}</h3></div><BrainCircuit size={17} /></header>
+          <header><div><em>{dict.cardSystemTitle}</em><h3>{organ.system}</h3></div><BrainCircuit size={17} /></header>
           <button
             type="button"
             className="system-visual organ-card-image"
             onClick={() => setModal("system")}
-            aria-label={`See where the ${organ.name.toLowerCase()} sits in the body`}
+            aria-label={t("cardSystemAria", { name: organ.name })}
           >
             <OrganArt organ={organ} asset="location" alt="" />
           </button>
-          <button onClick={() => setModal("system")}>See the system <ArrowRight size={14} /></button>
+          <button onClick={() => setModal("system")}>{dict.cardSystemCta} <ArrowRight size={14} /></button>
         </article>
       </section>
 
       {modal && <LearningModal type={modal} organ={organ} onClose={() => setModal(null)} />}
-      {mobileLibrary && <button className="drawer-backdrop" aria-label="Close library" onClick={() => setMobileLibrary(false)} />}
+      {mobileLibrary && <button className="drawer-backdrop" aria-label={dict.libraryClose} onClick={() => setMobileLibrary(false)} />}
     </main>
   );
 }
@@ -277,15 +293,13 @@ const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
 };
 
 function LearningModal({ type, organ, onClose }: { type: Exclude<Modal, null>; organ: Organ; onClose: () => void }) {
-  const organName = organ.name;
+  const { t, dict } = useI18n();
+  const name = organ.name;
   const title =
-    type === "quiz" ? `${organName} quick quiz`
-    : type === "animation" ? `${organName} in motion`
-    // Avoids gluing onto `system`, whose wording varies per organ
-    // ("Cardiovascular" vs "Nervous System"), and stays grammatical for the
-    // plural organs too.
-    : type === "system" ? `${organName} in the body`
-    : `Inside the ${organName.toLowerCase()}`;
+    type === "quiz" ? t("modalQuizTitle", { name })
+    : type === "animation" ? t("modalAnimationTitle", { name })
+    : type === "system" ? t("modalSystemTitle", { name })
+    : t("modalLessonTitle", { name });
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <section
@@ -295,37 +309,37 @@ function LearningModal({ type, organ, onClose }: { type: Exclude<Modal, null>; o
         aria-labelledby="modal-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <button className="modal-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        <button className="modal-close" onClick={onClose} aria-label={dict.modalClose}><X size={18} /></button>
         <span className="modal-icon">{MODAL_ICON[type]}</span>
-        <em>Guided discovery</em>
+        <em>{dict.modalGuided}</em>
         <h2 id="modal-title">{title}</h2>
         {type === "quiz" ? (
           <div className="quiz-options">
-            <p>Which statement best describes the {organName.toLowerCase()}?</p>
-            <button onClick={onClose}>It plays a specialized role in maintaining the body</button>
-            <button onClick={onClose}>It works completely independently</button>
-            <button onClick={onClose}>It is active only during sleep</button>
+            <p>{t("quizQuestion", { name })}</p>
+            <button onClick={onClose}>{dict.quizOpt1}</button>
+            <button onClick={onClose}>{dict.quizOpt2}</button>
+            <button onClick={onClose}>{dict.quizOpt3}</button>
           </div>
         ) : type === "system" ? (
           <>
-            <p>{organ.location}. Trace how the {organName.toLowerCase()} connects to the rest of the body.</p>
+            <p>{t("systemIntro", { location: organ.location, name })}</p>
             {/* Shown whole rather than cropped into the circular demo — the
                 point of this view is the figure and its vessels. */}
             <figure className="modal-figure">
-              <OrganArt organ={organ} asset="location" alt={`${organName} shown in place within the ${organ.system.toLowerCase()}`} />
+              <OrganArt organ={organ} asset="location" alt={t("altInPlace", { name, system: organ.system })} />
             </figure>
             <dl className="modal-facts">
-              <div><dt>System</dt><dd>{organ.system}</dd></div>
-              <div><dt>Primary role</dt><dd>{organ.function}</dd></div>
-              <div><dt>Blood supply</dt><dd>{organ.bloodSupply}</dd></div>
+              <div><dt>{dict.modalSystemLabel}</dt><dd>{organ.system}</dd></div>
+              <div><dt>{dict.modalPrimaryRole}</dt><dd>{organ.function}</dd></div>
+              <div><dt>{dict.modalBlood}</dt><dd>{organ.bloodSupply}</dd></div>
             </dl>
-            <button className="lesson-button" onClick={onClose}>Continue exploring <ArrowRight size={16} /></button>
+            <button className="lesson-button" onClick={onClose}>{dict.continueExploring} <ArrowRight size={16} /></button>
           </>
         ) : (
           <>
-            <p>Follow the highlighted structures, rotate the specimen, and connect form with function. This short study moment is designed to build a durable mental model.</p>
-            <div className={`modal-demo ${type === "animation" ? "moving" : ""}`}><OrganArt organ={organ} asset="organ" alt={`${organName} illustration`} /></div>
-            <button className="lesson-button" onClick={onClose}>Continue exploring <ArrowRight size={16} /></button>
+            <p>{dict.lessonBody}</p>
+            <div className={`modal-demo ${type === "animation" ? "moving" : ""}`}><OrganArt organ={organ} asset="organ" alt={t("altPlain", { name })} /></div>
+            <button className="lesson-button" onClick={onClose}>{dict.continueExploring} <ArrowRight size={16} /></button>
           </>
         )}
       </section>

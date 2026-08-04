@@ -67,13 +67,23 @@ export const viewport: Viewport = {
   themeColor: "#f7f0e7",
 };
 
+/**
+ * Applies the persisted language to <html lang/dir> before first paint, so an
+ * Arabic reader never sees a left-to-right flash on load. The provider takes
+ * over once React hydrates. Kept in sync with LOCALE_STORAGE_KEY / RTL_LOCALES.
+ */
+const LOCALE_BOOTSTRAP = `(function(){try{var l=localStorage.getItem("anatomy-locale");if(l&&["en","ar","de","fr","it"].indexOf(l)>-1){document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOTSTRAP }} />
+      </head>
       <body
         className={`${sans.variable} ${serif.variable}`}
       >

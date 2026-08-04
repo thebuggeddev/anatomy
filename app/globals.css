@@ -16,6 +16,23 @@
 
 html { background: #e9ddd0; }
 
+/* Arabic renders right-to-left; the Latin display fonts have no Arabic glyphs,
+   so swap in an Arabic-capable stack for the whole document when dir=rtl. */
+:root[dir="rtl"] {
+  --font-sans: "Noto Sans Arabic", "Segoe UI", "Geeza Pro", Tahoma, sans-serif;
+  --font-serif: "Noto Naskh Arabic", "Amiri", "Segoe UI", Georgia, serif;
+}
+
+/* Chevrons/arrows that point along the reading direction should mirror in RTL. */
+[dir="rtl"] :is(
+  .lesson-button,
+  .view-all,
+  .action-grid button,
+  .learning-cards article > button:not(.organ-card-image)
+) svg {
+  transform: scaleX(-1);
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -58,7 +75,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
   padding: 0;
   background: transparent;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .brand strong {
@@ -67,7 +84,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
   white-space: nowrap;
 }
 
-.brand sup { color: var(--coral); font: 400 14px var(--font-sans), sans-serif; padding-left: 3px; }
+.brand sup { color: var(--coral); font: 400 14px var(--font-sans), sans-serif; padding-inline-start: 3px; }
 .brand em, .info-panel em, .learning-cards em, .learning-modal > em {
   color: var(--lavender);
   font-family: "Comic Sans MS", "Bradley Hand", cursive;
@@ -134,6 +151,59 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 }
 .mobile-library-trigger { display: none; }
 
+.topbar-end { justify-self: end; display: flex; align-items: center; gap: 12px; }
+
+.lang-switcher { position: relative; }
+.lang-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255,255,255,.28);
+  color: var(--ink);
+  cursor: pointer;
+  font: 500 12px var(--font-serif), serif;
+}
+.lang-trigger:hover { background: rgba(255,255,255,.5); }
+.lang-trigger span { letter-spacing: .04em; }
+.lang-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffaf2;
+  box-shadow: 0 18px 44px rgba(63,42,28,.18);
+  animation: modal-in .22s cubic-bezier(.2,.85,.3,1);
+}
+.lang-menu li { margin: 0; }
+.lang-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+  color: var(--ink);
+  font: 500 13px var(--font-serif), serif;
+}
+.lang-menu button:hover { background: rgba(238,124,106,.08); }
+.lang-menu button.active { background: rgba(238,124,106,.1); color: var(--coral); }
+.lang-menu button svg { flex: none; }
+
 .workspace {
   max-width: 1720px;
   height: min(760px, calc(100vh - 128px));
@@ -169,7 +239,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
   grid-template-columns: 54px 1fr 18px;
   align-items: center;
   gap: 8px;
-  text-align: left;
+  text-align: start;
   padding: 8px 10px;
   border: 1px solid transparent;
   border-radius: 15px;
@@ -229,7 +299,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 
 .viewer-tools {
   position: absolute;
-  left: 18px;
+  inset-inline-start: 18px;
   top: 50%;
   z-index: 3;
   transform: translateY(-50%);
@@ -250,7 +320,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 
 .tip-note {
   position: absolute;
-  right: 16px;
+  inset-inline-end: 16px;
   top: 18px;
   z-index: 2;
   width: 155px;
@@ -279,7 +349,8 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
   position: absolute;
   top: -30px;
   width: 168px;
-  padding: 10px 26px 11px 12px;
+  padding-block: 10px 11px;
+  padding-inline: 12px 26px;
   border: 1px solid rgba(116,89,67,.14);
   border-radius: 13px;
   background: rgba(255,252,247,.92);
@@ -302,10 +373,10 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 }
 .hotspot-callout[data-side="right"] .callout-body:before { right: 100%; }
 .hotspot-callout[data-side="left"] .callout-body:before { left: 100%; }
-.callout-body b { display: block; padding-left: 13px; font: 500 13px var(--font-serif), serif; }
-.callout-body b:before { content: ""; position: absolute; left: 12px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--hotspot-color); }
-.callout-body small { display: block; margin-top: 3px; padding-left: 13px; color: var(--muted); font-size: 10px; line-height: 1.35; }
-.callout-close { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.callout-body b { display: block; padding-inline-start: 13px; font: 500 13px var(--font-serif), serif; }
+.callout-body b:before { content: ""; position: absolute; inset-inline-start: 12px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--hotspot-color); }
+.callout-body small { display: block; margin-top: 3px; padding-inline-start: 13px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+.callout-close { position: absolute; top: 6px; inset-inline-end: 6px; width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .callout-close:hover { background: rgba(116,89,67,.09); }
 @keyframes callout-in { from { opacity: 0; transform: translateX(-6px) scale(.96); } }
 
@@ -313,7 +384,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 
 .auto-rotate {
   position: absolute;
-  right: 17px;
+  inset-inline-end: 17px;
   bottom: 16px;
   z-index: 4;
   display: flex;
@@ -321,7 +392,8 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
   gap: 8px;
   border: 1px solid var(--line);
   border-radius: 13px;
-  padding: 8px 10px 8px 12px;
+  padding-block: 8px;
+  padding-inline: 12px 10px;
   background: rgba(255,252,247,.88);
   box-shadow: 0 5px 14px rgba(65,45,32,.08);
   cursor: pointer;
@@ -330,8 +402,8 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 .switch { width: 29px; height: 17px; padding: 2px; border-radius: 99px; background: #c8c2bb; }
 .switch i { display: block; width: 13px; height: 13px; border-radius: 50%; background: white; box-shadow: 0 1px 4px rgba(0,0,0,.17); }
 .switch.on { background: #70a9cb; }
-.switch.on i { margin-left: 12px; }
-.view-caption { position: absolute; left: 98px; bottom: 17px; display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
+.switch.on i { margin-inline-start: 12px; }
+.view-caption { position: absolute; inset-inline-start: 98px; bottom: 17px; display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
 .view-caption strong { color: var(--ink); font: 500 13px var(--font-serif), serif; text-transform: none; letter-spacing: 0; }
 
 .model-loader { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 8px; background: rgba(251,246,238,.45); backdrop-filter: blur(4px); }
@@ -389,7 +461,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 .learning-cards em { display: block; text-transform: uppercase; font-size: 10px; }
 .learning-cards h3 { margin: 3px 0 0; font: 500 13px/1.2 var(--font-serif), serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .learning-cards article > button:not(.organ-card-image) { margin-top: auto; width: 100%; min-height: 30px; }
-.curiosity-card { justify-content: center; padding-left: 28px !important; background: linear-gradient(145deg, rgba(255,247,234,.7), rgba(247,231,210,.86)) !important; }
+.curiosity-card { justify-content: center; padding-inline-start: 28px !important; background: linear-gradient(145deg, rgba(255,247,234,.7), rgba(247,231,210,.86)) !important; }
 .curiosity-card span { color: #c8a0b8; font-size: 28px; }
 .curiosity-card p { margin: 5px 0 10px; font: 500 16px/1.4 var(--font-serif), serif; }
 .curiosity-card em { text-transform: none; font-size: 13px; }
@@ -411,7 +483,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 }
 .organ-card-image .art-fallback { font-size: 42px; }
 .organ-glyph .art-fallback { font-size: 21px; }
-.compare-organ > .art-fallback { position: absolute; left: 0; top: 50%; width: 38px; height: 38px; border-radius: 50%; transform: translateY(-50%); font-size: 17px; }
+.compare-organ > .art-fallback { position: absolute; inset-inline-start: 0; top: 50%; width: 38px; height: 38px; border-radius: 50%; transform: translateY(-50%); font-size: 17px; }
 .microscope-visual .art-fallback { font-size: 40px; }
 .modal-demo .art-fallback { font-size: 52px; }
 
@@ -439,15 +511,15 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .play-badge { position: absolute; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.8); border-radius: 50%; background: rgba(255,255,255,.7); color: #b4a99f; display: grid; place-items: center; box-shadow: 0 3px 12px rgba(0,0,0,.1); pointer-events: none; }
 /* Same top and bottom gap as an artwork card, so the footer buttons line up. */
 .learning-cards ul { list-style: none; padding: 0; margin: var(--card-gap-top) 0 var(--card-gap-bottom); flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 9px; font: 500 11px var(--font-serif), serif; }
-.learning-cards li:before { content: "♥"; color: #e9968b; margin-right: 7px; }
+.learning-cards li:before { content: "♥"; color: #e9968b; margin-inline-end: 7px; }
 /* Sits directly under the header like every other card, rather than being
    pushed down by an auto top margin. */
 .system-visual { overflow: hidden; border-radius: 12px; }
 
 .compare-strip { position: fixed; z-index: 20; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(760px, calc(100% - 28px)); padding: 13px 16px; display: grid; grid-template-columns: 1fr auto 1fr 1.5fr auto; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,251,245,.94); backdrop-filter: blur(18px); box-shadow: 0 22px 60px rgba(64,43,29,.2); }
 .compare-strip > div { display: flex; flex-direction: column; }
-.compare-strip .compare-organ { position: relative; padding-left: 45px; min-height: 38px; justify-content: center; }
-.compare-organ > img { position: absolute; left: 0; top: 50%; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; transform: translateY(-50%); mix-blend-mode: multiply; }
+.compare-strip .compare-organ { position: relative; padding-inline-start: 45px; min-height: 38px; justify-content: center; }
+.compare-organ > img { position: absolute; inset-inline-start: 0; top: 50%; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; transform: translateY(-50%); mix-blend-mode: multiply; }
 .compare-strip span { color: var(--lavender); font-size: 9px; text-transform: uppercase; letter-spacing: .12em; }
 .compare-strip strong { font: 500 20px var(--font-serif), serif; }
 .compare-strip small { color: var(--muted); font-size: 9px; }
@@ -461,7 +533,7 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .learning-modal { width: min(460px, 100%); max-height: min(92vh, 900px); overflow: auto; scrollbar-width: none; position: relative; padding: 32px; border: 1px solid var(--line); border-radius: 26px; background: #fffaf2; box-shadow: 0 30px 90px rgba(63,42,28,.24); text-align: center; animation: modal-in .35s cubic-bezier(.2,.85,.3,1); }
 .learning-modal.wide { width: min(540px, 100%); }
 @keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
-.modal-close { position: absolute; top: 13px; right: 13px; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: transparent; cursor: pointer; }
+.modal-close { position: absolute; top: 13px; inset-inline-end: 13px; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: transparent; cursor: pointer; }
 .modal-icon { width: 56px; height: 56px; display: grid; place-items: center; margin: 0 auto 12px; border-radius: 50%; background: rgba(237,126,105,.1); color: var(--coral); font: 500 26px var(--font-serif), serif; }
 .learning-modal h2 { margin: 6px 0 12px; font: 500 34px var(--font-serif), serif; }
 .learning-modal > p, .quiz-options p { color: #6e655f; font: 500 15px/1.5 var(--font-serif), serif; }
@@ -474,12 +546,12 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .modal-figure { margin: 18px 0 4px; aspect-ratio: 1; max-height: 46vh; display: grid; place-items: center; overflow: hidden; border-radius: 20px; background: radial-gradient(circle at 50% 42%, #fff, #f8ecdf); }
 .modal-figure img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .modal-figure .art-fallback { font-size: 64px; }
-.modal-facts { margin: 14px 0 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: left; }
+.modal-facts { margin: 14px 0 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: start; }
 .modal-facts dt { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
 .modal-facts dd { margin: 4px 0 0; font: 500 12px/1.3 var(--font-serif), serif; }
 .learning-modal.wide .lesson-button { margin-top: 16px; }
 
-.quiz-options { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; text-align: start; }
 .quiz-options button { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.5); cursor: pointer; }
 .drawer-backdrop { display: none; }
 
@@ -526,7 +598,7 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
     background: #fffaf3;
   }
   .organ-library.open { transform: translateY(0); }
-  .panel-heading .mobile-close { display: grid; margin-left: auto; margin-right: 7px; }
+  .panel-heading .mobile-close { display: grid; margin-inline-start: auto; margin-inline-end: 7px; }
   .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 40; border: 0; background: rgba(52,39,30,.24); backdrop-filter: blur(5px); }
   .organ-list { display: grid; grid-template-columns: 1fr 1fr; }
   .organ-item { min-height: 76px; }
@@ -538,8 +610,8 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   .tool-button { width: 51px; height: 51px; }
   .tool-button:nth-last-child(1) { border: 0; border-radius: 12px; }
   .tool-button span { display: none; }
-  .auto-rotate { bottom: 82px; right: 10px; }
-  .view-caption { left: 12px; bottom: 84px; }
+  .auto-rotate { bottom: 82px; inset-inline-end: 10px; }
+  .view-caption { inset-inline-start: 12px; bottom: 84px; }
   .tip-note { width: 130px; min-height: 113px; padding: 11px; }
   .tip-note p { font-size: 12px; }
   .callout-body { width: 148px; top: -26px; }
