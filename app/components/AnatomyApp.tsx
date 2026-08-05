@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
+import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
@@ -26,14 +27,16 @@ import { OrganViewer } from "./OrganViewer";
 import { organById, organs, type Organ, type OrganId } from "../lib/anatomy-data";
 import { localizeOrgan } from "../lib/anatomy-ru";
 import { quizBank } from "../lib/content/questions";
-import { bodySystems, systemById, systemForOrgan } from "../lib/content/systems";
 import { lessons, type BilingualLesson } from "../lib/content/lessons";
 import { histology } from "../lib/content/histology";
 import { imaging } from "../lib/content/imaging";
 import { progressStore, useProgress } from "../lib/progress";
 import { fmt, useLanguage, useT } from "../lib/i18n";
 
-type Modal = "lesson" | "quiz" | "system" | "systems" | "compare" | "profile" | "notes" | null;
+type Modal = "lesson" | "quiz" | "system" | "compare" | "profile" | "notes" | null;
+
+/** Modals that can be opened via the `?modal=` deep link. */
+export type AnatomyModal = Exclude<Modal, "system" | "compare">;
 
 /**
  * Renders an organ illustration, or its accent glyph for organs that ship as a
@@ -74,14 +77,20 @@ function OrganArt({
   );
 }
 
-export function AnatomyApp() {
+export function AnatomyApp({
+  initialOrgan,
+  initialModal,
+}: {
+  initialOrgan?: OrganId;
+  initialModal?: AnatomyModal;
+}) {
   const { lang, setLang } = useLanguage();
   const t = useT();
-  const [organId, setOrganId] = useState<OrganId>("heart");
+  const [organId, setOrganId] = useState<OrganId>(initialOrgan ?? "heart");
   const [autoRotate, setAutoRotate] = useState(true);
   const [compare, setCompare] = useState(false);
   const [animate, setAnimate] = useState(false);
-  const [modal, setModal] = useState<Modal>(null);
+  const [modal, setModal] = useState<Modal>(initialModal ?? null);
   const [query, setQuery] = useState("");
   const [savedOnly, setSavedOnly] = useState(false);
   const [mobileLibrary, setMobileLibrary] = useState(false);
@@ -150,6 +159,12 @@ export function AnatomyApp() {
     progressStore.markVisited(id);
   };
 
+  // Record an organ opened via a deep link in the learner profile.
+  useEffect(() => {
+    if (initialOrgan) progressStore.markVisited(initialOrgan);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Record activity for the learner profile.
   useEffect(() => {
     if (modal === "lesson") progressStore.markLesson(organId);
@@ -176,7 +191,7 @@ export function AnatomyApp() {
         </button>
         <nav className="main-nav" aria-label="Primary navigation">
           <button className="active"><Compass size={17} /> {t.navExplore}</button>
-          <button onClick={() => setModal("systems")}><BrainCircuit size={17} /> {t.navSystems}</button>
+          <Link href="/systems"><BrainCircuit size={17} /> {t.navSystems}</Link>
           <button onClick={() => setModal("lesson")}><BookOpen size={17} /> {t.navLessons}</button>
           <button onClick={() => setModal("profile")}><LibraryBig size={17} /> {t.navLibrary}</button>
           <button onClick={() => setModal("notes")}><NotebookPen size={17} /> {t.navNotes}</button>
@@ -387,7 +402,6 @@ export function AnatomyApp() {
 const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
   quiz: "?",
   system: "⌖",
-  systems: "❖",
   compare: "⇄",
   lesson: "✦",
   profile: "◉",
@@ -417,12 +431,11 @@ function LearningModal({
   const title =
     type === "quiz" ? fmt(t.quizTitle, { name: organName })
     : type === "system" ? fmt(t.systemTitle, { name: organName })
-    : type === "systems" ? t.systemsModalTitle
     : type === "compare" ? t.compareModalTitle
     : type === "profile" ? t.profileTitle
     : type === "notes" ? fmt(t.notesFor, { name: organName })
     : fmt(t.lessonTitle, { name: nameLower, genitive: genRef });
-  const wide = type === "system" || type === "systems" || type === "compare" || type === "profile";
+  const wide = type === "system" || type === "compare" || type === "profile";
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <section
@@ -438,8 +451,6 @@ function LearningModal({
         <h2 id="modal-title">{title}</h2>
         {type === "quiz" ? (
           <QuizFlow organ={organ} onClose={onClose} />
-        ) : type === "systems" ? (
-          <SystemsView currentOrganId={organ.id} onSelectOrgan={onSelectOrgan} />
         ) : type === "compare" ? (
           <CompareTable organ={organ} reference={reference} />
         ) : type === "profile" ? (
@@ -601,68 +612,6 @@ export function QuizFlow({ organ, onClose }: { organ: Organ; onClose: () => void
           {index + 1 < total ? t.quizNext : t.quizResults} <ArrowRight size={16} />
         </button>
       )}
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------- systems */
-
-export function SystemsView({ currentOrganId, onSelectOrgan }: { currentOrganId: OrganId; onSelectOrgan: (id: OrganId) => void }) {
-  const { lang } = useLanguage();
-  const t = useT();
-  const [selectedId, setSelectedId] = useState<string>(systemForOrgan[currentOrganId]);
-  const selected = systemById[selectedId];
-  const localized = selected[lang];
-
-  return (
-    <div className="systems-view">
-      <p className="systems-intro">{t.systemsIntro}</p>
-      <div className="systems-layout">
-        <div className="systems-list" role="tablist" aria-label={t.systemsSelect}>
-          {bodySystems.map((system) => {
-            const item = system[lang];
-            return (
-              <button
-                key={system.id}
-                type="button"
-                role="tab"
-                aria-selected={system.id === selectedId}
-                className={`system-item ${system.id === selectedId ? "active" : ""}`}
-                onClick={() => setSelectedId(system.id)}
-              >
-                <span>{item.name}</span>
-                <small>{system.organIds.length} {t.systemsModels.toLowerCase()}</small>
-              </button>
-            );
-          })}
-        </div>
-        <div className="systems-detail" role="tabpanel">
-          <h3>{localized.name}</h3>
-          <p>{localized.description}</p>
-          {selected.organIds.length > 0 ? (
-            <>
-              <h4>{t.systemsModels}</h4>
-              <div className="systems-organs">
-                {selected.organIds.map((id) => {
-                  const item = localizeOrgan(organById[id], lang);
-                  return (
-                    <button key={id} type="button" onClick={() => onSelectOrgan(id)}>
-                      <OrganArt organ={item} asset="thumb" alt="" />
-                      <span><b>{item.name}</b><small>{item.poetic}</small></span>
-                      <ArrowRight size={14} />
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <p className="systems-coming"><Sparkles size={15} /> {t.systemsNoModels}</p>
-          )}
-        </div>
-      </div>
-      <button className="lesson-button" onClick={() => setSelectedId(systemForOrgan[currentOrganId])}>
-        {t.systemsAllSystems} <ArrowRight size={16} />
-      </button>
     </div>
   );
 }

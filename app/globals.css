@@ -94,7 +94,21 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
   cursor: pointer;
   white-space: nowrap;
 }
-.main-nav button.active { background: rgba(238, 124, 106, .075); box-shadow: inset 0 0 0 1px rgba(215, 112, 91, .12); }
+.main-nav button.active, .main-nav a.active { background: rgba(238, 124, 106, .075); box-shadow: inset 0 0 0 1px rgba(215, 112, 91, .12); }
+.main-nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  padding: 12px 15px;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  color: inherit;
+  text-decoration: none;
+}
+.main-nav a:hover { background: rgba(238, 124, 106, .05); }
 
 .search-box {
   justify-self: end;
@@ -843,6 +857,138 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 }
 .imaging-modality { margin-bottom: 4px !important; }
 .imaging-modality b { color: var(--ink); font: 600 12px var(--font-serif), serif; }
+
+/* --------------------------------------------------------- systems page */
+.systems-page { min-height: 100vh; padding: 22px 24px 40px; overflow: hidden; }
+.topbar-slim { grid-template-columns: minmax(300px, 1fr) auto auto auto; }
+.systems-hero { max-width: 1720px; margin: 22px auto 18px; }
+.systems-hero h1 { margin: 0 0 6px; font: 500 clamp(28px, 2.4vw, 42px)/1.1 var(--font-serif), serif; letter-spacing: -0.02em; }
+.systems-hero p { margin: 0; max-width: 62ch; color: var(--muted); font: 500 14px/1.55 var(--font-serif), serif; }
+.systems-layout {
+  max-width: 1720px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 240px minmax(360px, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+.systems-panel, .figure-panel, .system-detail-panel {
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: rgba(255, 251, 244, 0.68);
+  box-shadow: var(--shadow);
+  padding: 16px;
+}
+.systems-panel h2, .system-detail-panel h2 { margin: 0 0 10px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--lavender); font-weight: 700; }
+.systems-list { display: flex; flex-direction: column; gap: 3px; max-height: 62vh; overflow: auto; scrollbar-width: thin; }
+.system-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.system-item .system-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.system-item span { flex: 1; }
+.system-item small { color: var(--muted); font-size: 10px; font-weight: 600; }
+.system-item:hover { background: rgba(255,255,255,.55); }
+.system-item.active { background: rgba(238,124,106,.08); border-color: rgba(215,112,91,.25); font-weight: 600; }
+
+.figure-panel { display: flex; flex-direction: column; align-items: center; }
+.body-figure { width: min(340px, 100%); height: auto; margin: 4px auto 10px; }
+.body-organ { transition: opacity .25s ease; }
+.body-organ.dimmed { opacity: 0.14; }
+.body-organ.dimmed:hover { opacity: 0.6; }
+.body-organ:focus-visible { outline: none; }
+.body-organ:focus-visible > *:first-child { stroke: #8b6fc4; stroke-width: 2; }
+.figure-hint { margin: 0 0 10px; display: flex; align-items: center; gap: 6px; color: var(--muted); font: 500 11.5px var(--font-serif), serif; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.legend-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255,255,255,.5);
+  cursor: pointer;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.legend-chip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.legend-chip.active { border-color: rgba(215,112,91,.4); color: var(--ink); background: rgba(238,124,106,.07); }
+
+.system-detail-panel { position: sticky; top: 22px; }
+.detail-card h3 { margin: 0 0 8px; font: 500 20px var(--font-serif), serif; }
+.detail-card p { margin: 0 0 12px; color: #6e655f; font: 500 12.5px/1.55 var(--font-serif), serif; }
+.detail-card h4 { margin: 0 0 8px; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; }
+.organ-chips { display: flex; flex-direction: column; gap: 6px; }
+.organ-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(255,255,255,.55);
+  text-align: left;
+  cursor: pointer;
+  font: 500 13px var(--font-serif), serif;
+  color: var(--ink);
+  transition: border-color .15s ease, transform .1s ease;
+}
+.organ-chip:hover { border-color: #c9b3df; transform: translateY(-1px); }
+.organ-chip .organ-chip-thumb {
+  width: 26px; height: 26px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: rgba(238,124,106,.12);
+  color: var(--coral);
+  font-size: 14px;
+}
+.organ-chip span:nth-child(2) { flex: 1; }
+.organ-chip svg { color: var(--muted); flex: none; }
+.system-detail-panel > .lesson-button { margin-top: 14px; text-decoration: none; font-size: 11px; }
+.systems-note {
+  max-width: 1720px;
+  margin: 18px auto 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(198,154,94,.08);
+  color: #86663c;
+  font: 500 12.5px/1.5 var(--font-serif), serif;
+}
+.systems-note svg { flex: none; margin-top: 2px; }
+
+@media (max-width: 1350px) {
+  .systems-page { padding: 16px; }
+  .topbar-slim { grid-template-columns: 1fr auto auto auto; gap: 12px; }
+  .topbar-slim .brand em { display: none; }
+  .systems-layout { grid-template-columns: 210px minmax(320px, 1fr); }
+  .system-detail-panel { grid-column: 1 / -1; position: static; }
+}
+@media (max-width: 1040px) {
+  .systems-layout { grid-template-columns: 1fr; }
+  .systems-list { flex-direction: row; flex-wrap: wrap; max-height: none; }
+  .system-item { min-width: 150px; }
+}
+@media (max-width: 760px) {
+  .systems-page { padding: 10px; }
+  .topbar-slim { grid-template-columns: 1fr auto auto; height: 58px; }
+  .topbar-slim .main-nav { display: none; }
+  .systems-hero h1 { font-size: 30px; }
+  .figure-panel { order: -1; }
+  .legend { max-height: 120px; overflow: auto; }
+}
 
 /* --------------------------------------------------------------- footer */
 .site-footer {

@@ -168,6 +168,14 @@ export type UiStrings = {
   // Imaging
   imagingTitle: string;
   imagingDisclaimer: string;
+  // Systems page
+  systemsPageTitle: string;
+  bodyOverviewTitle: string;
+  bodyOverviewIntro: string;
+  figureLegend: string;
+  systemsDetail: string;
+  howSystemsWork: string;
+  backToExplore: string;
 };
 
 const en: UiStrings = {
@@ -318,6 +326,15 @@ const en: UiStrings = {
   savedOrganAria: "{name} is saved",
   imagingTitle: "Medical imaging",
   imagingDisclaimer: "Schematic educational illustration — not a real clinical image.",
+  systemsPageTitle: "Body systems — an overview",
+  bodyOverviewTitle: "The body at a glance",
+  bodyOverviewIntro:
+    "Twelve systems work together to keep the body alive. Select a system to highlight its organs in the figure, or click any organ to open it.",
+  figureLegend: "Click an organ in the figure to explore it",
+  systemsDetail: "System details",
+  howSystemsWork:
+    "No system works alone: the respiratory and cardiovascular systems deliver oxygen; the digestive and urinary systems manage fuel and waste; the nervous and endocrine systems coordinate everything; and the integumentary, skeletal and musculoskeletal systems provide structure and protection.",
+  backToExplore: "Back to exploring",
 };
 
 const ru: UiStrings = {
@@ -468,6 +485,15 @@ const ru: UiStrings = {
   savedOrganAria: "{name} сохранён",
   imagingTitle: "Медицинская визуализация",
   imagingDisclaimer: "Схематичная учебная иллюстрация — не является реальным клиническим снимком.",
+  systemsPageTitle: "Системы организма — обзор",
+  bodyOverviewTitle: "Тело одним взглядом",
+  bodyOverviewIntro:
+    "Двенадцать систем работают вместе, поддерживая жизнь. Выберите систему, чтобы подсветить её органы на фигуре, или нажмите на любой орган, чтобы открыть его.",
+  figureLegend: "Нажмите на орган на фигуре, чтобы изучить его",
+  systemsDetail: "Детали системы",
+  howSystemsWork:
+    "Ни одна система не работает в одиночку: дыхательная и сердечно-сосудистая доставляют кислород; пищеварительная и мочевыделительная управляют питанием и отходами; нервная и эндокринная координируют всё; а покровная, скелетная и опорно-двигательная дают структуру и защиту.",
+  backToExplore: "Вернуться к изучению",
 };
 
 export const ui: Record<Language, UiStrings> = { en, ru };
