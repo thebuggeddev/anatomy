@@ -117,6 +117,10 @@ export type UiStrings = {
   quizMsgExcellent: string;
   quizMsgGood: string;
   quizMsgPractice: string;
+  quizReview: string;
+  quizYourAnswer: string;
+  quizCorrectAnswer: string;
+  quizNoMistakes: string;
   // Systems modal
   systemsModalTitle: string;
   systemsIntro: string;
@@ -129,6 +133,7 @@ export type UiStrings = {
   lessonStructure: string;
   lessonFunctionTitle: string;
   lessonClinicalTitle: string;
+  lessonHistology: string;
   lessonSources: string;
   lessonNotMedical: string;
   // Compare modal
@@ -243,6 +248,10 @@ const en: UiStrings = {
   quizMsgExcellent: "Excellent! You know this organ well.",
   quizMsgGood: "Good work — re-read the explanations to solidify the details.",
   quizMsgPractice: "A good start. Review the lesson, then try again.",
+  quizReview: "Review your answers",
+  quizYourAnswer: "Your answer",
+  quizCorrectAnswer: "Correct answer",
+  quizNoMistakes: "Perfect score — nothing to review.",
   systemsModalTitle: "Body systems",
   systemsIntro: "The human body is organised into twelve systems. Select one to see its role and the models available here.",
   systemsSelect: "Select a system",
@@ -253,6 +262,7 @@ const en: UiStrings = {
   lessonStructure: "Structure",
   lessonFunctionTitle: "Function",
   lessonClinicalTitle: "Clinical perspective",
+  lessonHistology: "Tissue layers",
   lessonSources: "Sources",
   lessonNotMedical: "Educational material only — not medical advice.",
   compareModalTitle: "Side-by-side comparison",
@@ -366,6 +376,10 @@ const ru: UiStrings = {
   quizMsgExcellent: "Отлично! Вы хорошо знаете этот орган.",
   quizMsgGood: "Хорошая работа — перечитайте пояснения, чтобы закрепить детали.",
   quizMsgPractice: "Неплохое начало. Повторите урок и попробуйте ещё раз.",
+  quizReview: "Разбор ответов",
+  quizYourAnswer: "Ваш ответ",
+  quizCorrectAnswer: "Правильный ответ",
+  quizNoMistakes: "Идеальный результат — разбирать нечего.",
   systemsModalTitle: "Системы организма",
   systemsIntro: "Тело человека организовано в двенадцать систем. Выберите систему, чтобы узнать её роль и доступные модели.",
   systemsSelect: "Выберите систему",
@@ -376,6 +390,7 @@ const ru: UiStrings = {
   lessonStructure: "Строение",
   lessonFunctionTitle: "Функция",
   lessonClinicalTitle: "Клинический взгляд",
+  lessonHistology: "Слои ткани",
   lessonSources: "Источники",
   lessonNotMedical: "Учебный материал — не медицинская рекомендация.",
   compareModalTitle: "Сравнение органов",

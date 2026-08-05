@@ -5,6 +5,8 @@ import { organs } from "../app/lib/anatomy-data.ts";
 import { quizBank, QUIZ_QUESTIONS_PER_ORGAN } from "../app/lib/content/questions.ts";
 import { bodySystems, systemById, systemForOrgan } from "../app/lib/content/systems.ts";
 import { lessons } from "../app/lib/content/lessons.ts";
+import { histology } from "../app/lib/content/histology.ts";
+import { functionAnimations } from "../app/lib/content/animations.ts";
 
 const organIds = organs.map((organ) => organ.id);
 
@@ -73,6 +75,34 @@ describe("lessons", () => {
         assert.ok(lessonLang.objectives.every((item) => item.length > 15), `${lang}: short objective`);
         assert.ok(lessonLang.clinical.every((item) => item.length > 15), `${lang}: short clinical point`);
         assert.ok(lessonLang.sources.every((item) => item.length > 10), `${lang}: short source`);
+      }
+    });
+  }
+});
+
+describe("histology", () => {
+  for (const organ of organs) {
+    it(`${organ.id}: labelled bilingual tissue layers`, () => {
+      const layers = histology[organ.id];
+      assert.ok(layers.en.length >= 3, "too few layers");
+      assert.equal(layers.en.length, layers.ru.length, "layer count differs between languages");
+      for (const lang of ["en", "ru"]) {
+        for (const layer of layers[lang]) {
+          assert.ok(layer.name.length > 3, `${lang}: missing layer name`);
+          assert.ok(layer.detail.length > 20, `${lang}: short layer detail for "${layer.name}"`);
+        }
+      }
+    });
+  }
+});
+
+describe("function animations", () => {
+  for (const organ of organs) {
+    it(`${organ.id}: bilingual animation label and description`, () => {
+      const animation = functionAnimations[organ.id];
+      for (const lang of ["en", "ru"]) {
+        assert.ok(animation[lang].label.length > 3, `${lang}: missing label`);
+        assert.ok(animation[lang].desc.length > 20, `${lang}: missing description`);
       }
     });
   }

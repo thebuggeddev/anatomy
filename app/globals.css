@@ -576,6 +576,56 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .quiz-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
 .quiz-actions button { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.5); cursor: pointer; font-size: 11px; }
 
+/* ------------------------------------------------------- quiz review */
+.quiz-review { margin-top: 16px; text-align: left; border-top: 1px solid var(--line); padding-top: 12px; }
+.quiz-review h3 { margin: 0 0 10px; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--lavender); font-weight: 700; }
+.quiz-review-empty { margin: 0; color: var(--muted); font: 500 12px/1.5 var(--font-serif), serif; }
+.quiz-review-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.quiz-review-item:last-child { border-bottom: 0; }
+.quiz-review-item p { margin: 0 0 5px; font: 600 12px/1.4 var(--font-serif), serif; color: var(--ink); }
+.quiz-review-item div { margin-top: 2px; font: 500 11px/1.4 var(--font-serif), serif; }
+.quiz-review-item .good { color: #46634c; }
+.quiz-review-item .bad { color: #7c4a3e; }
+
+/* ---------------------------------------------------- function chip */
+.function-chip {
+  position: absolute;
+  z-index: 14;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(430px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid rgba(235,124,107,.35);
+  border-radius: 999px;
+  background: rgba(255,251,245,.94);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(87,62,43,.16);
+  animation: chip-in .3s ease;
+}
+@keyframes chip-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.function-chip > span {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 12px var(--font-sans), sans-serif;
+  color: var(--coral);
+  white-space: nowrap;
+}
+.function-chip > small { font: 500 11px/1.35 var(--font-serif), serif; color: var(--muted); }
+.function-chip > button { flex: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px; margin-left: 2px; }
+.function-chip > button:hover { color: var(--ink); }
+
+/* -------------------------------------------------------- histology */
+.lesson-block .histology-list { gap: 9px; }
+.histology-list li { display: flex; flex-direction: column; gap: 2px; }
+.histology-list b { color: var(--ink); font: 600 12.5px var(--font-serif), serif; }
+.histology-list span { color: var(--muted); font-size: 11.5px; }
+
 /* ---------------------------------------------------------- systems view */
 .systems-view { text-align: left; }
 .systems-intro { margin: 0 0 14px; color: var(--muted); font: 500 13px/1.5 var(--font-serif), serif; }
@@ -698,6 +748,9 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   .lang-switch button { padding: 5px 9px; }
   .profile span { width: 34px; height: 34px; }
   .mobile-library-trigger { display: flex; }
+  .function-chip { top: 10px; }
+  .function-chip > small { display: none; }
+  .function-chip > span { font-size: 11px; }
   .workspace { display: block; margin-top: 8px; }
   .viewer-shell { height: 68vh; min-height: 520px; border-radius: 22px; }
   .organ-library {

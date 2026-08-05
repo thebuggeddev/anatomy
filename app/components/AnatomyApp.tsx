@@ -28,9 +28,10 @@ import { localizeOrgan } from "../lib/anatomy-ru";
 import { quizBank } from "../lib/content/questions";
 import { bodySystems, systemById, systemForOrgan } from "../lib/content/systems";
 import { lessons, type BilingualLesson } from "../lib/content/lessons";
+import { histology } from "../lib/content/histology";
 import { fmt, useLanguage, useT } from "../lib/i18n";
 
-type Modal = "lesson" | "quiz" | "animation" | "system" | "systems" | "compare" | null;
+type Modal = "lesson" | "quiz" | "system" | "systems" | "compare" | null;
 
 /**
  * Renders an organ illustration, or its accent glyph for organs that ship as a
@@ -77,6 +78,7 @@ export function AnatomyApp() {
   const [organId, setOrganId] = useState<OrganId>("heart");
   const [autoRotate, setAutoRotate] = useState(true);
   const [compare, setCompare] = useState(false);
+  const [animate, setAnimate] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [query, setQuery] = useState("");
   const [mobileLibrary, setMobileLibrary] = useState(false);
@@ -129,6 +131,7 @@ export function AnatomyApp() {
     setOrganId(id);
     setMobileLibrary(false);
     setCompare(false);
+    setAnimate(false);
     setModal(null);
   };
 
@@ -222,6 +225,8 @@ export function AnatomyApp() {
           onAutoRotate={setAutoRotate}
           compare={compare}
           onCompare={() => setCompare(!compare)}
+          animate={animate}
+          onAnimateChange={setAnimate}
         />
 
         <aside className="info-panel" ref={contentRef}>
@@ -247,7 +252,7 @@ export function AnatomyApp() {
           <div className="fun-note" data-reveal><Sparkles size={15} /><p><b>{t.didYouKnow}</b>{organ.funFact}</p></div>
           <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>{t.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
-            <button onClick={() => setModal("animation")}><Play size={15} /> {t.animate}</button>
+            <button onClick={() => setAnimate(!animate)} className={animate ? "active" : ""}><Play size={15} /> {t.animate}</button>
             <button onClick={() => setModal("quiz")}><CircleHelp size={15} /> {t.quiz}</button>
             <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.compare}</button>
           </div>
@@ -286,14 +291,14 @@ export function AnatomyApp() {
           <button
             type="button"
             className="function-visual organ-card-image"
-            onClick={() => setModal("animation")}
+            onClick={() => setAnimate(true)}
             aria-label={fmt(t.playAria, { name: nameLower, genitive: genRef })}
           >
             <OrganArt organ={organ} asset="organ" alt="" />
             <i className="function-pulse" />
             <span className="play-badge"><Play size={18} fill="currentColor" /></span>
           </button>
-          <button onClick={() => setModal("animation")}>{t.playAnimation} <ArrowRight size={14} /></button>
+          <button onClick={() => setAnimate(true)}>{t.playAnimation} <ArrowRight size={14} /></button>
         </article>
         <article>
           <header><div><em>{t.clinicalNotes}</em><h3>{t.commonConditions}</h3></div><FileText size={17} /></header>
@@ -336,7 +341,6 @@ export function AnatomyApp() {
 
 const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
   quiz: "?",
-  animation: "▶",
   system: "⌖",
   systems: "❖",
   compare: "⇄",
@@ -363,7 +367,6 @@ function LearningModal({
   const genRef = lang === "ru" ? (organ.genitive ?? nameLower) : nameLower;
   const title =
     type === "quiz" ? fmt(t.quizTitle, { name: organName })
-    : type === "animation" ? fmt(t.animationTitle, { name: organName })
     : type === "system" ? fmt(t.systemTitle, { name: organName })
     : type === "systems" ? t.systemsModalTitle
     : type === "compare" ? t.compareModalTitle
@@ -403,14 +406,8 @@ function LearningModal({
             </dl>
             <button className="lesson-button" onClick={onClose}>{t.continueExploring} <ArrowRight size={16} /></button>
           </>
-        ) : type === "animation" ? (
-          <>
-            <p>{t.lessonBody}</p>
-            <div className="modal-demo moving"><OrganArt organ={organ} asset="organ" alt={fmt(t.demoAlt, { name: organName })} /></div>
-            <button className="lesson-button" onClick={onClose}>{t.continueExploring} <ArrowRight size={16} /></button>
-          </>
         ) : (
-          <LessonContent lesson={lessons[organ.id][lang]} />
+          <LessonContent lesson={lessons[organ.id][lang]} histology={histology[organ.id][lang]} />
         )}
       </section>
     </div>
@@ -428,14 +425,36 @@ export function QuizFlow({ organ, onClose }: { organ: Organ; onClose: () => void
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  /** Every answer as it was given: [picked index, correct index]. */
+  const [answers, setAnswers] = useState<{ picked: number; correct: number }[]>([]);
 
   if (finished) {
     const ratio = score / total;
     const message = ratio >= 0.8 ? t.quizMsgExcellent : ratio >= 0.6 ? t.quizMsgGood : t.quizMsgPractice;
+    const mistakes = answers
+      .map((answer, answerIndex) => ({ answer, index: answerIndex }))
+      .filter(({ answer }) => answer.picked !== answer.correct);
     return (
       <div className="quiz-flow quiz-results">
         <p className="quiz-result-score">{fmt(t.quizScore, { score: String(score), total: String(total) })}</p>
         <p className="quiz-result-message">{message}</p>
+        <div className="quiz-review">
+          <h3>{t.quizReview}</h3>
+          {mistakes.length === 0 ? (
+            <p className="quiz-review-empty">{t.quizNoMistakes}</p>
+          ) : (
+            mistakes.map(({ answer, index: answerIndex }) => {
+              const question = questions[answerIndex];
+              return (
+                <div className="quiz-review-item" key={answerIndex}>
+                  <p>{question.prompt}</p>
+                  <div className="bad">{t.quizYourAnswer}: {question.options[answer.picked]}</div>
+                  <div className="good">{t.quizCorrectAnswer}: {question.options[answer.correct]}</div>
+                </div>
+              );
+            })
+          )}
+        </div>
         <div className="quiz-actions">
           <button
             className="lesson-button"
@@ -444,6 +463,7 @@ export function QuizFlow({ organ, onClose }: { organ: Organ; onClose: () => void
               setPicked(null);
               setScore(0);
               setFinished(false);
+              setAnswers([]);
             }}
           >
             {t.quizTryAgain} <ArrowRight size={16} />
@@ -483,6 +503,7 @@ export function QuizFlow({ organ, onClose }: { organ: Organ; onClose: () => void
               onClick={() => {
                 if (answered) return;
                 setPicked(optionIndex);
+                setAnswers((current) => [...current, { picked: optionIndex, correct: question.correct }]);
                 if (isCorrect) setScore((current) => current + 1);
               }}
             >
@@ -619,7 +640,13 @@ export function CompareTable({ organ, reference }: { organ: Organ; reference: Or
 
 /* ---------------------------------------------------------------- lesson */
 
-export function LessonContent({ lesson }: { lesson: BilingualLesson["en"] }) {
+export function LessonContent({
+  lesson,
+  histology,
+}: {
+  lesson: BilingualLesson["en"];
+  histology: { name: string; detail: string }[];
+}) {
   const t = useT();
   return (
     <div className="lesson-body">
@@ -638,6 +665,17 @@ export function LessonContent({ lesson }: { lesson: BilingualLesson["en"] }) {
       <div className="lesson-block">
         <h3>{t.lessonFunctionTitle}</h3>
         <p>{lesson.function}</p>
+      </div>
+      <div className="lesson-block">
+        <h3>{t.lessonHistology}</h3>
+        <ul className="histology-list">
+          {histology.map((layer) => (
+            <li key={layer.name}>
+              <b>{layer.name}</b>
+              <span>{layer.detail}</span>
+            </li>
+          ))}
+        </ul>
       </div>
       <div className="lesson-block">
         <h3>{t.lessonClinicalTitle}</h3>

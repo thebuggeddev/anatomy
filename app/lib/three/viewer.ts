@@ -67,6 +67,11 @@ export class AnatomyViewer {
   private fadeTween: gsap.core.Tween | null = null;
   private disposed = false;
 
+  /** Procedural function animation (heartbeat, breathing, peristalsis…). */
+  private functionAnimation = false;
+  private animationTime = 0;
+  private animationKey: string | null = null;
+
   constructor(container: HTMLElement, callbacks: ViewerCallbacks) {
     this.container = container;
     this.callbacks = callbacks;
@@ -239,10 +244,12 @@ export class AnatomyViewer {
     this.assets.prefetch(url);
   }
 
-  async setOrgan(modelUrl: string, hotspots: Hotspot[], accent: string) {
+  async setOrgan(modelUrl: string, hotspots: Hotspot[], accent: string, animationKey: string | null = null) {
     const request = ++this.loadRequest;
     this.select(null);
     this.callbacks.onLoading(true, 0);
+    this.animationKey = animationKey;
+    this.animationTime = 0;
 
     const outgoing = this.organ;
     if (outgoing) {
@@ -391,6 +398,7 @@ export class AnatomyViewer {
       this.assets.update(delta);
       this.dirty = true;
     }
+    if (this.functionAnimation) this.applyFunctionAnimation(delta);
     if (this.hoverProbe) this.resolveHover();
     if (!this.dirty && now >= this.busyUntil) return;
 
@@ -404,6 +412,78 @@ export class AnatomyViewer {
 
   private busy(seconds: number) {
     this.busyUntil = Math.max(this.busyUntil, performance.now() + seconds * 1000);
+    this.dirty = true;
+  }
+
+  /**
+   * Turns the procedural function animation on or off. The motion is applied
+   * to the whole pivot (organ + hotspot dots), so the dots stay glued to the
+   * surface; amplitudes are kept subtle so the effect reads as physiology
+   * rather than wobble.
+   */
+  setFunctionAnimation(enabled: boolean) {
+    this.functionAnimation = enabled;
+    this.animationTime = 0;
+    if (!enabled && this.organ) {
+      // Restore the load-time pose when stopping mid-motion.
+      const pivot = this.organ.pivot;
+      pivot.rotation.set(0.05, -0.28, 0);
+      pivot.scale.setScalar(1);
+      pivot.position.set(0, 0, 0);
+    }
+    this.dirty = true;
+  }
+
+  private applyFunctionAnimation(delta: number) {
+    const pivot = this.organ?.pivot;
+    if (!pivot) return;
+    this.animationTime += delta;
+    const t = this.animationTime;
+    switch (this.animationKey) {
+      case "heart": {
+        // Lub-dub: quick ventricular systole, smaller echo (atrial kick).
+        const phase = (t * 1.1) % 1;
+        const systole = phase < 0.16 ? Math.sin((phase / 0.16) * Math.PI) : 0;
+        const echo = phase >= 0.34 && phase < 0.5 ? Math.sin(((phase - 0.34) / 0.16) * Math.PI) * 0.5 : 0;
+        pivot.scale.setScalar(1 + (systole + echo) * 0.045);
+        break;
+      }
+      case "lungs": {
+        // Slow inspiration/expiration (~13 breaths/min).
+        const breath = Math.sin(t * Math.PI * 2 * 0.22);
+        pivot.scale.setScalar(1 + 0.04 * breath);
+        pivot.position.y = 0.03 * breath;
+        break;
+      }
+      case "brain":
+      case "liver":
+      case "kidneys": {
+        // Gentle arterial pulse.
+        pivot.scale.setScalar(1 + 0.018 * Math.sin(t * Math.PI * 2 * 0.9));
+        break;
+      }
+      case "eyeball": {
+        // Small scanning motions (saccade-like) plus a subtle pulse.
+        pivot.rotation.x = 0.02 + 0.05 * Math.sin(t * Math.PI * 2 * 0.25);
+        pivot.rotation.z = 0.02 * Math.sin(t * Math.PI * 2 * 0.35);
+        pivot.scale.setScalar(1 + 0.01 * Math.sin(t * Math.PI * 2 * 1.1));
+        break;
+      }
+      case "intestine": {
+        // Peristaltic mixing: travelling wave approximated by a slow rock and pulse.
+        pivot.scale.setScalar(1 + 0.025 * Math.sin(t * Math.PI * 2 * 0.7));
+        pivot.rotation.z = 0.015 * Math.sin(t * Math.PI * 2 * 0.5);
+        break;
+      }
+      case "pancreas":
+      case "skin":
+      default: {
+        // Quiet glandular bob.
+        pivot.position.y = 0.04 * Math.sin(t * Math.PI * 2 * 0.4);
+        pivot.scale.setScalar(1 + 0.008 * Math.sin(t * Math.PI * 2 * 0.8));
+        break;
+      }
+    }
     this.dirty = true;
   }
 
