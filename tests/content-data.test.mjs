@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { access } from "node:fs/promises";
+import { join } from "node:path";
+
 import { organs } from "../app/lib/anatomy-data.ts";
 import { organsRu } from "../app/lib/anatomy-ru.ts";
 import { quizBank, QUIZ_QUESTIONS_PER_ORGAN } from "../app/lib/content/questions.ts";
@@ -8,6 +11,8 @@ import { bodySystems, systemById, systemForOrgan } from "../app/lib/content/syst
 import { lessons } from "../app/lib/content/lessons.ts";
 import { histology } from "../app/lib/content/histology.ts";
 import { functionAnimations } from "../app/lib/content/animations.ts";
+import { imaging } from "../app/lib/content/imaging.ts";
+import { progressStore } from "../app/lib/progress.ts";
 
 const organIds = organs.map((organ) => organ.id);
 /** The nine original painted organs carry a full 5-question quiz; the
@@ -145,4 +150,58 @@ describe("function animations", () => {
       }
     });
   }
+});
+
+describe("imaging", () => {
+  for (const organ of organs) {
+    it(`${organ.id}: modality + note in both languages`, () => {
+      const entry = imaging[organ.id];
+      assert.ok(entry, "missing imaging entry");
+      for (const lang of ["en", "ru"]) {
+        assert.ok(entry[lang].modality.length > 5, `${lang}: missing modality`);
+        assert.ok(entry[lang].note.length > 40, `${lang}: missing note`);
+      }
+    });
+  }
+
+  it("referenced images exist in public/imaging", async () => {
+    for (const organ of organs) {
+      const entry = imaging[organ.id];
+      if (!entry.image) continue;
+      const file = join(import.meta.dirname, "..", "public", entry.image);
+      await assert.doesNotReject(access(file), `${organ.id}: image missing ${entry.image}`);
+    }
+  });
+});
+
+describe("progress store", () => {
+  it("records quiz results, saved organs and notes", () => {
+    progressStore.reset();
+    progressStore.recordQuiz("heart", 4, 5);
+    progressStore.recordQuiz("heart", 5, 5);
+    progressStore.toggleSaved("brain");
+    progressStore.toggleSaved("brain");
+    progressStore.setNote("heart", "  Study the AV node!  ");
+    progressStore.setNote("heart", "");
+
+    const snapshot = progressStore.getSnapshot();
+    assert.equal(snapshot.quiz.heart.attempts, 2, "attempts");
+    assert.equal(snapshot.quiz.heart.best, 5, "best score");
+    assert.equal(snapshot.quiz.heart.lastScore, 5, "last score");
+    assert.deepEqual(snapshot.saved, [], "toggle twice = removed");
+    assert.equal(snapshot.notes.heart, undefined, "empty note removed");
+
+    progressStore.markVisited("lungs");
+    progressStore.markLesson("liver");
+    progressStore.markAnimation("kidneys");
+    const after = progressStore.getSnapshot();
+    assert.equal(after.visited.lungs, 1);
+    assert.equal(after.lessons.liver, 1);
+    assert.equal(after.animations.kidneys, 1);
+
+    progressStore.reset();
+    assert.deepEqual(progressStore.getSnapshot(), {
+      visited: {}, lessons: {}, animations: {}, quiz: {}, saved: [], notes: {},
+    }, "reset clears everything");
+  });
 });

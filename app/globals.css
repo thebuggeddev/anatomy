@@ -699,6 +699,151 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .lesson-block.lesson-sources li:before { content: "§"; color: var(--lavender); }
 .lesson-not-medical { display: block; margin-top: 12px; color: var(--muted); font-size: 10.5px; }
 
+/* ------------------------------------------------------- library save */
+.bookmark-button { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
+.bookmark-button:hover { color: var(--ink); }
+.bookmark-button.active { color: var(--coral); }
+.panel-heading .bookmark-button { margin-left: auto; }
+.saved-filter {
+  width: 100%;
+  margin: 8px 0 2px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: rgba(255,255,255,.35);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 10.5px;
+}
+.saved-filter.active { border-style: solid; border-color: rgba(235,124,107,.5); background: rgba(235,124,107,.08); color: #b95f52; }
+.saved-dot { position: absolute; right: 26px; top: 8px; color: var(--coral); }
+.empty-saved { margin: 14px 8px; color: var(--muted); font: 500 12px/1.5 var(--font-serif), serif; text-align: center; }
+
+/* ------------------------------------------------------------ profile */
+.profile-view { text-align: left; }
+.profile-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stat-card {
+  padding: 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(255,255,255,.5);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+.stat-card b { font: 600 24px var(--font-serif), serif; color: var(--ink); }
+.stat-card span { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; }
+.profile-avg { margin: 10px 2px 0; color: var(--muted); font: 500 12px var(--font-serif), serif; }
+.profile-avg b { color: var(--lavender); }
+.profile-section { margin-top: 16px; }
+.profile-section h3 { margin: 0 0 8px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--lavender); font-weight: 700; }
+.profile-empty { margin: 0; color: var(--muted); font: 500 12px/1.5 var(--font-serif), serif; }
+.progress-organ-list {
+  max-height: 34vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.progress-organ {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(70px, 1.4fr) 46px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.progress-organ:hover { background: rgba(255,255,255,.55); }
+.progress-organ-name { font: 500 12.5px var(--font-serif), serif; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress-bar { height: 6px; border-radius: 999px; background: rgba(117,91,70,.12); overflow: hidden; }
+.progress-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--coral), #f2a33b); }
+.progress-icons { display: flex; gap: 5px; justify-content: flex-end; }
+.progress-icons i { font-style: normal; color: var(--muted); font-size: 10px; }
+.progress-icons i.saved { color: var(--coral); }
+.saved-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.saved-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255,255,255,.55);
+  cursor: pointer;
+  font: 500 12px var(--font-serif), serif;
+  color: var(--ink);
+}
+.saved-chip .organ-glyph, .saved-chip .art-fallback { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; }
+.saved-chip .organ-glyph img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.note-list { display: flex; flex-direction: column; gap: 6px; max-height: 26vh; overflow: auto; scrollbar-width: thin; }
+.note-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255,255,255,.45);
+  cursor: pointer;
+  text-align: left;
+}
+.note-item:hover, .note-item.active { border-color: #c9b3df; background: rgba(255,255,255,.7); }
+.note-item b { font: 600 12.5px var(--font-serif), serif; color: var(--ink); }
+.note-item span { color: var(--muted); font: 500 11px/1.4 var(--font-serif), serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.clear-progress {
+  margin-top: 16px;
+  padding: 8px 14px;
+  border: 1px solid rgba(217,140,124,.4);
+  border-radius: 10px;
+  background: rgba(217,140,124,.06);
+  color: #9c5548;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+/* -------------------------------------------------------------- notes */
+.notes-view { text-align: left; }
+.notes-textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.6);
+  color: var(--ink);
+  font: 500 13px/1.55 var(--font-serif), serif;
+  resize: vertical;
+}
+.notes-textarea:focus { outline: 2px solid #8b6fc4; outline-offset: 2px; }
+.notes-hint { margin: 7px 2px 0; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10.5px; }
+.notes-switch { margin-top: 12px; }
+
+/* ------------------------------------------------------------ imaging */
+.lesson-imaging .imaging-figure {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  margin: 4px 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #101216;
+  box-shadow: 0 10px 26px rgba(0,0,0,.18);
+}
+.imaging-modality { margin-bottom: 4px !important; }
+.imaging-modality b { color: var(--ink); font: 600 12px var(--font-serif), serif; }
+
 /* --------------------------------------------------------------- footer */
 .site-footer {
   max-width: 1720px;

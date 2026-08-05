@@ -29,9 +29,11 @@ import { quizBank } from "../lib/content/questions";
 import { bodySystems, systemById, systemForOrgan } from "../lib/content/systems";
 import { lessons, type BilingualLesson } from "../lib/content/lessons";
 import { histology } from "../lib/content/histology";
+import { imaging } from "../lib/content/imaging";
+import { progressStore, useProgress } from "../lib/progress";
 import { fmt, useLanguage, useT } from "../lib/i18n";
 
-type Modal = "lesson" | "quiz" | "system" | "systems" | "compare" | null;
+type Modal = "lesson" | "quiz" | "system" | "systems" | "compare" | "profile" | "notes" | null;
 
 /**
  * Renders an organ illustration, or its accent glyph for organs that ship as a
@@ -81,9 +83,11 @@ export function AnatomyApp() {
   const [animate, setAnimate] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [query, setQuery] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
   const [mobileLibrary, setMobileLibrary] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const prefetched = useRef(new Set<OrganId>());
+  const progress = useProgress();
   const organ = useMemo(() => localizeOrgan(organById[organId], lang), [organId, lang]);
   const reference = useMemo(
     () => localizeOrgan(organById[organId === "heart" ? "brain" : "heart"], lang),
@@ -108,6 +112,9 @@ export function AnatomyApp() {
       ),
     [localizedOrgans, query],
   );
+  const visibleOrgans = savedOnly
+    ? filteredOrgans.filter((item) => progress.saved.includes(item.id))
+    : filteredOrgans;
   // Russian templates that need the genitive case ("Внутри сердца"); English
   // templates just use the lower-cased nominative.
   const nameLower = organ.name.toLowerCase();
@@ -133,7 +140,24 @@ export function AnatomyApp() {
     setCompare(false);
     setAnimate(false);
     setModal(null);
+    progressStore.markVisited(id);
   };
+
+  // Switches the organ without closing the current modal (used by the notes
+  // editor so you can jump between your notes).
+  const switchOrgan = (id: OrganId) => {
+    setOrganId(id);
+    progressStore.markVisited(id);
+  };
+
+  // Record activity for the learner profile.
+  useEffect(() => {
+    if (modal === "lesson") progressStore.markLesson(organId);
+  }, [modal, organId]);
+
+  useEffect(() => {
+    if (animate) progressStore.markAnimation(organId);
+  }, [animate, organId]);
 
   // Warms the model in the HTTP cache while the pointer is still travelling,
   // so the switch usually renders without a visible loading pass.
@@ -154,8 +178,8 @@ export function AnatomyApp() {
           <button className="active"><Compass size={17} /> {t.navExplore}</button>
           <button onClick={() => setModal("systems")}><BrainCircuit size={17} /> {t.navSystems}</button>
           <button onClick={() => setModal("lesson")}><BookOpen size={17} /> {t.navLessons}</button>
-          <button><LibraryBig size={17} /> {t.navLibrary}</button>
-          <button><NotebookPen size={17} /> {t.navNotes}</button>
+          <button onClick={() => setModal("profile")}><LibraryBig size={17} /> {t.navLibrary}</button>
+          <button onClick={() => setModal("notes")}><NotebookPen size={17} /> {t.navNotes}</button>
         </nav>
         <label className="search-box">
           <Search size={17} />
@@ -181,7 +205,7 @@ export function AnatomyApp() {
             RU
           </button>
         </div>
-        <button className="profile" aria-label={t.profileAria}><span>MA</span><ChevronDown size={15} /></button>
+        <button className="profile" aria-label={t.profileAria} onClick={() => setModal("profile")}><span>MA</span><ChevronDown size={15} /></button>
         <button className="mobile-library-trigger" onClick={() => setMobileLibrary(true)} aria-label={t.libraryOpenAria}><LibraryBig size={20} /></button>
       </header>
 
@@ -189,11 +213,27 @@ export function AnatomyApp() {
         <aside className={`organ-library ${mobileLibrary ? "open" : ""}`}>
           <div className="panel-heading">
             <span>{t.libraryTitle}</span>
+            <button
+              aria-label={fmt(t.bookmarkAria, { name: organ.name })}
+              className={progress.saved.includes(organId) ? "bookmark-button active" : "bookmark-button"}
+              onClick={() => progressStore.toggleSaved(organId)}
+            >
+              <Bookmark size={17} fill={progress.saved.includes(organId) ? "currentColor" : "none"} />
+            </button>
             <button aria-label={t.libraryCloseAria} className="mobile-close" onClick={() => setMobileLibrary(false)}><X size={17} /></button>
-            <button aria-label={t.savedAria}><Bookmark size={17} /></button>
           </div>
+          <button
+            type="button"
+            className={`saved-filter ${savedOnly ? "active" : ""}`}
+            aria-pressed={savedOnly}
+            aria-label={t.savedFilterAria}
+            onClick={() => setSavedOnly(!savedOnly)}
+          >
+            <Bookmark size={13} fill={savedOnly ? "currentColor" : "none"} />
+            {t.savedFilter} ({progress.saved.length})
+          </button>
           <div className="organ-list">
-            {filteredOrgans.map((item) => (
+            {visibleOrgans.map((item) => (
               <button
                 type="button"
                 key={item.id}
@@ -207,11 +247,15 @@ export function AnatomyApp() {
                   <OrganArt organ={item} asset="thumb" alt={fmt(t.thumbAlt, { name: item.name })} size={47} />
                 </span>
                 <span><b>{item.name}</b><small>{item.system}</small></span>
+                {progress.saved.includes(item.id) && (
+                  <Bookmark className="saved-dot" size={12} fill="currentColor" aria-label={fmt(t.savedOrganAria, { name: item.name })} />
+                )}
                 {organId === item.id && <Heart className="favorite" size={14} fill="currentColor" />}
               </button>
             ))}
           </div>
-          <button className="view-all" onClick={() => setQuery("")}>{t.viewAll} <ArrowRight size={14} /></button>
+          {savedOnly && visibleOrgans.length === 0 && <p className="empty-saved">{t.noSavedYet}</p>}
+          <button className="view-all" onClick={() => { setQuery(""); setSavedOnly(false); }}>{t.viewAll} <ArrowRight size={14} /></button>
           <blockquote>
             <Sparkles size={18} />
             <p>{t.quote1}<br />{t.quote2}</p>
@@ -332,6 +376,7 @@ export function AnatomyApp() {
           reference={reference}
           onClose={() => setModal(null)}
           onSelectOrgan={selectOrgan}
+          onSwitchOrgan={switchOrgan}
         />
       )}
       {mobileLibrary && <button className="drawer-backdrop" aria-label={t.libraryCloseAria} onClick={() => setMobileLibrary(false)} />}
@@ -345,6 +390,8 @@ const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
   systems: "❖",
   compare: "⇄",
   lesson: "✦",
+  profile: "◉",
+  notes: "✎",
 };
 
 function LearningModal({
@@ -353,12 +400,14 @@ function LearningModal({
   reference,
   onClose,
   onSelectOrgan,
+  onSwitchOrgan,
 }: {
   type: Exclude<Modal, null>;
   organ: Organ;
   reference: Organ;
   onClose: () => void;
   onSelectOrgan: (id: OrganId) => void;
+  onSwitchOrgan: (id: OrganId) => void;
 }) {
   const { lang } = useLanguage();
   const t = useT();
@@ -370,8 +419,10 @@ function LearningModal({
     : type === "system" ? fmt(t.systemTitle, { name: organName })
     : type === "systems" ? t.systemsModalTitle
     : type === "compare" ? t.compareModalTitle
+    : type === "profile" ? t.profileTitle
+    : type === "notes" ? fmt(t.notesFor, { name: organName })
     : fmt(t.lessonTitle, { name: nameLower, genitive: genRef });
-  const wide = type === "system" || type === "systems" || type === "compare";
+  const wide = type === "system" || type === "systems" || type === "compare" || type === "profile";
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <section
@@ -391,6 +442,10 @@ function LearningModal({
           <SystemsView currentOrganId={organ.id} onSelectOrgan={onSelectOrgan} />
         ) : type === "compare" ? (
           <CompareTable organ={organ} reference={reference} />
+        ) : type === "profile" ? (
+          <ProfileModal onSelectOrgan={onSelectOrgan} onOpenNotes={onSwitchOrgan} />
+        ) : type === "notes" ? (
+          <NotesModal organ={organ} onSwitchOrgan={onSwitchOrgan} />
         ) : type === "system" ? (
           <>
             <p>{fmt(t.systemPrompt, { location: organ.location, name: nameLower, genitive: genRef })}</p>
@@ -407,7 +462,11 @@ function LearningModal({
             <button className="lesson-button" onClick={onClose}>{t.continueExploring} <ArrowRight size={16} /></button>
           </>
         ) : (
-          <LessonContent lesson={lessons[organ.id][lang]} histology={histology[organ.id][lang]} />
+          <LessonContent
+            lesson={lessons[organ.id][lang]}
+            histology={histology[organ.id][lang]}
+            imaging={{ ...imaging[organ.id][lang], image: imaging[organ.id].image }}
+          />
         )}
       </section>
     </div>
@@ -427,6 +486,12 @@ export function QuizFlow({ organ, onClose }: { organ: Organ; onClose: () => void
   const [finished, setFinished] = useState(false);
   /** Every answer as it was given: [picked index, correct index]. */
   const [answers, setAnswers] = useState<{ picked: number; correct: number }[]>([]);
+
+  // Persist the result in the learner profile once per completed run.
+  useEffect(() => {
+    if (finished) progressStore.recordQuiz(organ.id, score, total);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
 
   if (finished) {
     const ratio = score / total;
@@ -643,9 +708,11 @@ export function CompareTable({ organ, reference }: { organ: Organ; reference: Or
 export function LessonContent({
   lesson,
   histology,
+  imaging,
 }: {
   lesson: BilingualLesson["en"];
   histology: { name: string; detail: string }[];
+  imaging: { image?: string; modality: string; note: string };
 }) {
   const t = useT();
   return (
@@ -685,6 +752,21 @@ export function LessonContent({
           ))}
         </ul>
       </div>
+      <div className="lesson-block lesson-imaging">
+        <h3>{t.imagingTitle}</h3>
+        {imaging.image && (
+          <img
+            className="imaging-figure"
+            src={imaging.image}
+            alt={`${imaging.modality} — ${t.imagingTitle.toLowerCase()}`}
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+        <p className="imaging-modality"><b>{imaging.modality}</b></p>
+        <p>{imaging.note}</p>
+        <em className="lesson-not-medical">{t.imagingDisclaimer}</em>
+      </div>
       <div className="lesson-block lesson-sources">
         <h3>{t.lessonSources}</h3>
         <ul>
@@ -694,6 +776,173 @@ export function LessonContent({
         </ul>
         <em className="lesson-not-medical">{t.lessonNotMedical}</em>
       </div>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- profile */
+
+export function ProfileModal({
+  onSelectOrgan,
+  onOpenNotes,
+}: {
+  onSelectOrgan: (id: OrganId) => void;
+  onOpenNotes: (id: OrganId) => void;
+}) {
+  const { lang } = useLanguage();
+  const t = useT();
+  const progress = useProgress();
+  const explored = Object.keys(progress.visited).length;
+  const quizAttempts = Object.values(progress.quiz).reduce((sum, item) => sum + item.attempts, 0);
+  const quizEntries = Object.values(progress.quiz);
+  const averageBest = quizEntries.length
+    ? Math.round((quizEntries.reduce((sum, item) => sum + item.best / item.total, 0) / quizEntries.length) * 100)
+    : 0;
+  const lessonsViewed = Object.keys(progress.lessons).length;
+  const animationsPlayed = Object.values(progress.animations).reduce((sum, item) => sum + item, 0);
+
+  const savedOrgans = progress.saved
+    .map((id) => localizeOrgan(organById[id], lang))
+    .filter(Boolean);
+  const noteOrgans = Object.keys(progress.notes)
+    .map((id) => localizeOrgan(organById[id as OrganId], lang))
+    .filter(Boolean);
+
+  const stats: { value: string; label: string }[] = [
+    { value: `${explored}/${organs.length}`, label: t.statExplored },
+    { value: String(quizAttempts), label: t.statQuizzes },
+    { value: String(lessonsViewed), label: t.statLessons },
+    { value: String(animationsPlayed), label: t.statAnimations },
+  ];
+
+  return (
+    <div className="profile-view">
+      <div className="profile-stats">
+        {stats.map((stat) => (
+          <div className="stat-card" key={stat.label}>
+            <b>{stat.value}</b>
+            <span>{stat.label}</span>
+          </div>
+        ))}
+      </div>
+      {quizEntries.length > 0 && (
+        <p className="profile-avg">
+          {t.quizBest}: <b>{averageBest}%</b>
+        </p>
+      )}
+
+      <div className="profile-section">
+        <h3>{t.progressTitle}</h3>
+        <div className="progress-organ-list">
+          {organs.map((item) => {
+            const localized = localizeOrgan(item, lang);
+            const quiz = progress.quiz[item.id];
+            const pct = quiz ? Math.round((quiz.best / quiz.total) * 100) : 0;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="progress-organ"
+                onClick={() => onSelectOrgan(item.id)}
+              >
+                <span className="progress-organ-name">{localized.name}</span>
+                <span className="progress-bar">
+                  <i style={{ width: `${pct}%` }} />
+                </span>
+                <span className="progress-icons">
+                  {progress.lessons[item.id] ? <i title={t.statLessons}>✦</i> : null}
+                  {progress.animations[item.id] ? <i title={t.statAnimations}>▶</i> : null}
+                  {progress.saved.includes(item.id) ? <i className="saved" title={t.savedTitle}>★</i> : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="profile-section">
+        <h3>{t.savedTitle}</h3>
+        {savedOrgans.length === 0 ? (
+          <p className="profile-empty">{t.noSavedYet}</p>
+        ) : (
+          <div className="saved-chips">
+            {savedOrgans.map((item) => (
+              <button key={item.id} type="button" className="saved-chip" onClick={() => onSelectOrgan(item.id)}>
+                <OrganArt organ={item} asset="thumb" alt="" />
+                <span>{item.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="profile-section">
+        <h3>{t.notesTitle}</h3>
+        {noteOrgans.length === 0 ? (
+          <p className="profile-empty">{t.noNotesYet}</p>
+        ) : (
+          <div className="note-list">
+            {noteOrgans.map((item) => (
+              <button key={item.id} type="button" className="note-item" onClick={() => onOpenNotes(item.id)}>
+                <b>{item.name}</b>
+                <span>{progress.notes[item.id]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="clear-progress"
+        onClick={() => {
+          if (window.confirm(t.clearProgressConfirm)) {
+            progressStore.reset();
+          }
+        }}
+      >
+        {t.clearProgress}
+      </button>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------- notes */
+
+export function NotesModal({ organ, onSwitchOrgan }: { organ: Organ; onSwitchOrgan: (id: OrganId) => void }) {
+  const { lang } = useLanguage();
+  const t = useT();
+  const progress = useProgress();
+  const note = progress.notes[organ.id] ?? "";
+  const noteOrgans = Object.keys(progress.notes)
+    .map((id) => localizeOrgan(organById[id as OrganId], lang))
+    .filter(Boolean);
+
+  return (
+    <div className="notes-view">
+      <textarea
+        className="notes-textarea"
+        value={note}
+        placeholder={t.notesPlaceholder}
+        onChange={(event) => progressStore.setNote(organ.id, event.target.value)}
+        rows={6}
+      />
+      <p className="notes-hint"><Bookmark size={13} /> {t.notesSavedHint} · {note.length} chars</p>
+      {noteOrgans.length > 0 && (
+        <div className="note-list notes-switch">
+          {noteOrgans.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`note-item ${item.id === organ.id ? "active" : ""}`}
+              onClick={() => onSwitchOrgan(item.id)}
+            >
+              <b>{item.name}</b>
+              <span>{progress.notes[item.id]}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

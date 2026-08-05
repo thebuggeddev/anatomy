@@ -144,6 +144,30 @@ export type UiStrings = {
   compareReference: string;
   // Footer
   disclaimerText: string;
+  // Profile & progress
+  profileTitle: string;
+  statExplored: string;
+  statQuizzes: string;
+  statLessons: string;
+  statAnimations: string;
+  progressTitle: string;
+  quizBest: string;
+  savedTitle: string;
+  notesTitle: string;
+  noSavedYet: string;
+  noNotesYet: string;
+  clearProgress: string;
+  clearProgressConfirm: string;
+  notesFor: string;
+  notesPlaceholder: string;
+  notesSavedHint: string;
+  savedFilter: string;
+  savedFilterAria: string;
+  bookmarkAria: string;
+  savedOrganAria: string;
+  // Imaging
+  imagingTitle: string;
+  imagingDisclaimer: string;
 };
 
 const en: UiStrings = {
@@ -272,6 +296,28 @@ const en: UiStrings = {
   compareReference: "Reference",
   disclaimerText:
     "Anatomy Atelier is an educational resource. All content is provided for learning purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare professional.",
+  profileTitle: "Learner profile",
+  statExplored: "Organs explored",
+  statQuizzes: "Quizzes taken",
+  statLessons: "Lessons viewed",
+  statAnimations: "Animations played",
+  progressTitle: "Progress per organ",
+  quizBest: "Quiz best",
+  savedTitle: "Saved organs",
+  notesTitle: "Notes",
+  noSavedYet: "Save organs with the bookmark icon to build your collection.",
+  noNotesYet: "Write notes for any organ — they will appear here.",
+  clearProgress: "Clear progress",
+  clearProgressConfirm: "This will erase all saved progress, quiz results and notes. Continue?",
+  notesFor: "Notes — {name}",
+  notesPlaceholder: "Write what you learned, questions to review, mnemonics…",
+  notesSavedHint: "Saved automatically on this device",
+  savedFilter: "Saved",
+  savedFilterAria: "Show saved organs only",
+  bookmarkAria: "Save {name} to your collection",
+  savedOrganAria: "{name} is saved",
+  imagingTitle: "Medical imaging",
+  imagingDisclaimer: "Schematic educational illustration — not a real clinical image.",
 };
 
 const ru: UiStrings = {
@@ -400,6 +446,28 @@ const ru: UiStrings = {
   compareReference: "Эталон",
   disclaimerText:
     "Anatomy Atelier — образовательный ресурс. Весь контент предоставлен только для обучения и не заменяет профессиональную медицинскую консультацию, диагностику или лечение. Обращайтесь к квалифицированному медицинскому специалисту.",
+  profileTitle: "Профиль учащегося",
+  statExplored: "Органов изучено",
+  statQuizzes: "Тестов пройдено",
+  statLessons: "Уроков просмотрено",
+  statAnimations: "Анимаций запущено",
+  progressTitle: "Прогресс по органам",
+  quizBest: "Лучший тест",
+  savedTitle: "Сохранённые органы",
+  notesTitle: "Заметки",
+  noSavedYet: "Сохраняйте органы значком-закладкой, чтобы собрать свою коллекцию.",
+  noNotesYet: "Добавьте заметку к любому органу — она появится здесь.",
+  clearProgress: "Очистить прогресс",
+  clearProgressConfirm: "Это удалит весь прогресс, результаты тестов и заметки. Продолжить?",
+  notesFor: "Заметки — {name}",
+  notesPlaceholder: "Запишите, что вы узнали, вопросы для повторения, мнемоники…",
+  notesSavedHint: "Сохраняется автоматически на этом устройстве",
+  savedFilter: "Сохранённые",
+  savedFilterAria: "Показать только сохранённые органы",
+  bookmarkAria: "Сохранить {name} в коллекцию",
+  savedOrganAria: "{name} сохранён",
+  imagingTitle: "Медицинская визуализация",
+  imagingDisclaimer: "Схематичная учебная иллюстрация — не является реальным клиническим снимком.",
 };
 
 export const ui: Record<Language, UiStrings> = { en, ru };
