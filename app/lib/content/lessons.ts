@@ -1,4 +1,5 @@
 import type { OrganId } from "../anatomy-data";
+import { lessonsExtra } from "./lessons-extra.ts";
 
 /**
  * Structured study lessons, one per organ, bilingual (en/ru). Each lesson
@@ -26,7 +27,7 @@ export type Lesson = {
   sources: string[];
 };
 
-export const lessons: Record<OrganId, BilingualLesson> = {
+const lessonsCore: Partial<Record<OrganId, BilingualLesson>> = {
   heart: {
     en: {
       objectives: [
@@ -425,3 +426,9 @@ export const lessons: Record<OrganId, BilingualLesson> = {
     },
   },
 };
+
+/** All lessons: the original nine plus the extended organ set. */
+export const lessons: Record<OrganId, BilingualLesson> = {
+  ...lessonsCore,
+  ...lessonsExtra,
+} as Record<OrganId, BilingualLesson>;

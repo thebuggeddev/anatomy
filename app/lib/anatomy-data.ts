@@ -7,7 +7,28 @@ export type OrganId =
   | "eyeball"
   | "intestine"
   | "pancreas"
-  | "skin";
+  | "skin"
+  | "stomach"
+  | "gallbladder"
+  | "esophagus"
+  | "tongue"
+  | "spleen"
+  | "thymus"
+  | "lymph-node"
+  | "thyroid"
+  | "adrenal"
+  | "pituitary"
+  | "trachea"
+  | "larynx"
+  | "bladder"
+  | "uterus"
+  | "ovary"
+  | "testis"
+  | "prostate"
+  | "spinal-cord"
+  | "diaphragm"
+  | "biceps"
+  | "femur";
 
 export type Hotspot = {
   id: string;
@@ -16,6 +37,8 @@ export type Hotspot = {
   position: [number, number, number];
   color: string;
 };
+
+import { extraOrgans } from "./organs-extra.ts";
 
 export type Organ = {
   id: OrganId;
@@ -310,6 +333,9 @@ export const organs: Organ[] = [
       { id: "follicle", label: "Hair Follicle", detail: "Anchors each hair", position: [0.89, -0.44, 1.4], color: "#d89bc4" },
     ],
   },
+
+  // The extended set: procedural models, glyph illustrations (see organs-extra.ts).
+  ...extraOrgans,
 ];
 
 export const organById = Object.fromEntries(organs.map((organ) => [organ.id, organ])) as Record<OrganId, Organ>;

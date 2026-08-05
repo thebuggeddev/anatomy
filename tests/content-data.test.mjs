@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { organs } from "../app/lib/anatomy-data.ts";
+import { organsRu } from "../app/lib/anatomy-ru.ts";
 import { quizBank, QUIZ_QUESTIONS_PER_ORGAN } from "../app/lib/content/questions.ts";
 import { bodySystems, systemById, systemForOrgan } from "../app/lib/content/systems.ts";
 import { lessons } from "../app/lib/content/lessons.ts";
@@ -9,12 +10,51 @@ import { histology } from "../app/lib/content/histology.ts";
 import { functionAnimations } from "../app/lib/content/animations.ts";
 
 const organIds = organs.map((organ) => organ.id);
+/** The nine original painted organs carry a full 5-question quiz; the
+ *  extended set ships a shorter 3-question bank per organ. */
+const ORIGINAL_NINE = new Set([
+  "heart", "brain", "lungs", "liver", "kidneys", "eyeball", "intestine", "pancreas", "skin",
+]);
+
+describe("organ catalogue", () => {
+  it("contains 30+ organs with unique ids", () => {
+    assert.ok(organIds.length >= 30, `expected 30+ organs, got ${organIds.length}`);
+    assert.equal(new Set(organIds).size, organIds.length, "duplicate organ ids");
+    for (const organ of organs) {
+      assert.ok(organ.name.length > 2, `${organ.id}: missing name`);
+      assert.ok(organ.description.length > 40, `${organ.id}: missing description`);
+      assert.ok(organ.conditions.length >= 6, `${organ.id}: too few conditions`);
+      assert.ok(organ.hotspots.length >= 3, `${organ.id}: too few hotspots`);
+      for (const hotspot of organ.hotspots) {
+        assert.ok(Array.isArray(hotspot.position) && hotspot.position.length === 3, `${organ.id}: bad hotspot position`);
+      }
+      // Every organ must ship a model the viewer can load.
+      assert.ok(organ.model.startsWith("/models/") && organ.model.endsWith(".glb"), `${organ.id}: bad model path`);
+    }
+  });
+
+  it("translates every organ to Russian with hotspot parity", () => {
+    for (const organ of organs) {
+      const ru = organsRu[organ.id];
+      assert.ok(ru, `${organ.id}: missing RU data`);
+      assert.ok(ru.genitive.length > 2, `${organ.id}: missing genitive`);
+      const enIds = organ.hotspots.map((h) => h.id).sort();
+      const ruIds = ru.hotspots.map((h) => h.id).sort();
+      assert.deepEqual(ruIds, enIds, `${organ.id}: hotspot id mismatch`);
+      assert.equal(ru.conditions.length, organ.conditions.length, `${organ.id}: conditions count`);
+      for (const field of ["name", "system", "description", "function", "location", "bloodSupply", "funFact", "tissue"]) {
+        assert.ok(typeof ru[field] === "string" && ru[field].length > 0, `${organ.id}.${field} empty`);
+      }
+    }
+  });
+});
 
 describe("quiz bank", () => {
   for (const organ of organs) {
-    it(`${organ.id}: ${QUIZ_QUESTIONS_PER_ORGAN} valid bilingual questions`, () => {
+    it(`${organ.id}: valid bilingual questions`, () => {
       const questions = quizBank[organ.id];
-      assert.equal(questions.length, QUIZ_QUESTIONS_PER_ORGAN, "wrong question count");
+      const expected = ORIGINAL_NINE.has(organ.id) ? QUIZ_QUESTIONS_PER_ORGAN : 3;
+      assert.ok(questions.length >= expected, `expected at least ${expected} questions, got ${questions.length}`);
       for (const [index, question] of questions.entries()) {
         for (const lang of ["en", "ru"]) {
           const q = question[lang];
@@ -24,7 +64,6 @@ describe("quiz bank", () => {
             `q${index} ${lang}: invalid correct index`);
           assert.ok(q.explanation.length > 20, `q${index} ${lang}: short explanation`);
         }
-        // EN and RU mirrors stay in sync: same option count.
         assert.equal(question.en.options.length, question.ru.options.length,
           `q${index}: option count differs between languages`);
       }

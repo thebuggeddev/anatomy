@@ -33,7 +33,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "respiratory",
-    organIds: ["lungs"],
+    organIds: ["lungs", "trachea", "larynx"],
     en: {
       name: "Respiratory system",
       description:
@@ -47,7 +47,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "digestive",
-    organIds: ["liver", "intestine", "pancreas"],
+    organIds: ["liver", "intestine", "pancreas", "stomach", "gallbladder", "esophagus", "tongue"],
     en: {
       name: "Digestive system",
       description:
@@ -61,7 +61,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "nervous",
-    organIds: ["brain"],
+    organIds: ["brain", "spinal-cord"],
     en: {
       name: "Nervous system",
       description:
@@ -75,7 +75,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "endocrine",
-    organIds: ["pancreas"],
+    organIds: ["pancreas", "thyroid", "adrenal", "pituitary"],
     en: {
       name: "Endocrine system",
       description:
@@ -89,7 +89,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "urinary",
-    organIds: ["kidneys"],
+    organIds: ["kidneys", "bladder"],
     en: {
       name: "Urinary system",
       description:
@@ -131,7 +131,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "musculoskeletal",
-    organIds: [],
+    organIds: ["diaphragm", "biceps"],
     en: {
       name: "Musculoskeletal system",
       description:
@@ -145,7 +145,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "lymphatic",
-    organIds: [],
+    organIds: ["spleen", "thymus", "lymph-node"],
     en: {
       name: "Lymphatic & immune system",
       description:
@@ -159,7 +159,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "reproductive",
-    organIds: [],
+    organIds: ["uterus", "ovary", "testis", "prostate"],
     en: {
       name: "Reproductive system",
       description:
@@ -173,7 +173,7 @@ export const bodySystems: BilingualSystem[] = [
   },
   {
     id: "skeletal",
-    organIds: [],
+    organIds: ["femur"],
     en: {
       name: "Skeletal system",
       description:
@@ -205,4 +205,25 @@ export const systemForOrgan: Record<OrganId, string> = {
   intestine: "digestive",
   pancreas: "digestive",
   skin: "integumentary",
+  stomach: "digestive",
+  gallbladder: "digestive",
+  esophagus: "digestive",
+  tongue: "digestive",
+  spleen: "lymphatic",
+  thymus: "lymphatic",
+  "lymph-node": "lymphatic",
+  thyroid: "endocrine",
+  adrenal: "endocrine",
+  pituitary: "endocrine",
+  trachea: "respiratory",
+  larynx: "respiratory",
+  bladder: "urinary",
+  uterus: "reproductive",
+  ovary: "reproductive",
+  testis: "reproductive",
+  prostate: "reproductive",
+  "spinal-cord": "nervous",
+  diaphragm: "musculoskeletal",
+  biceps: "musculoskeletal",
+  femur: "skeletal",
 };
