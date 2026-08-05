@@ -6,6 +6,7 @@ import {
   CircleDashed,
   Layers3,
   Maximize2,
+  Play,
   RotateCcw,
   ScanLine,
   Search,
@@ -14,6 +15,8 @@ import {
 } from "lucide-react";
 import type { Hotspot, Organ } from "../lib/anatomy-data";
 import type { AnatomyViewer } from "../lib/three/viewer";
+import { functionAnimations } from "../lib/content/animations";
+import { fmt, useLanguage, useT } from "../lib/i18n";
 
 type Props = {
   organ: Organ;
@@ -21,13 +24,19 @@ type Props = {
   onAutoRotate: (enabled: boolean) => void;
   compare: boolean;
   onCompare: () => void;
+  animate: boolean;
+  onAnimateChange: (enabled: boolean) => void;
 };
 
-export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompare }: Props) {
+export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompare, animate, onAnimateChange }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<AnatomyViewer | null>(null);
   const organRef = useRef(organ);
   const autoRotateRef = useRef(autoRotate);
+  const animateRef = useRef(animate);
+  const { lang } = useLanguage();
+  const t = useT();
+  const tRef = useRef(t);
   const [selected, setSelected] = useState<Hotspot | null>(null);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -52,6 +61,14 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
   }, [autoRotate]);
 
   useEffect(() => {
+    animateRef.current = animate;
+  }, [animate]);
+
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
+  useEffect(() => {
     let cancelled = false;
     let viewer: AnatomyViewer | null = null;
 
@@ -68,10 +85,12 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
       viewerRef.current = viewer;
       viewer.setAutoRotate(autoRotateRef.current);
       const current = organRef.current;
-      viewer.setOrgan(current.model, current.hotspots, current.accent).catch(() => {
+      viewer.setAriaLabel(fmt(tRef.current.viewerAria, { name: current.name }));
+      viewer.setOrgan(current.model, current.hotspots, current.accent, current.id).catch(() => {
         setLoading(false);
         setProgress(0);
       });
+      viewer.setFunctionAnimation(animateRef.current);
     });
 
     return () => {
@@ -81,14 +100,26 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
     };
   }, []);
 
+  // Switch organs by reloading the model; re-language without reloading when
+  // only the hotspot labels changed (same model URL).
+  const lastModel = useRef<string | null>(null);
   useEffect(() => {
-    viewerRef.current?.setOrgan(organ.model, organ.hotspots, organ.accent).catch(() => {
-      setLoading(false);
-      setProgress(0);
-    });
-  }, [organ]);
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    if (lastModel.current !== organ.model) {
+      lastModel.current = organ.model;
+      viewer.setOrgan(organ.model, organ.hotspots, organ.accent, organ.id).catch(() => {
+        setLoading(false);
+        setProgress(0);
+      });
+    } else {
+      viewer.updateHotspots(organ.hotspots);
+    }
+    viewer.setAriaLabel(fmt(t.viewerAria, { name: organ.name }));
+  }, [organ, t]);
 
   useEffect(() => viewerRef.current?.setAutoRotate(autoRotate), [autoRotate]);
+  useEffect(() => viewerRef.current?.setFunctionAnimation(animate), [animate]);
 
   // The viewer drives the callout's position directly, so a spinning model
   // never costs a React render.
@@ -112,17 +143,17 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
   };
 
   const tools = [
-    { id: "rotate", label: "Rotate", icon: RotateCcw },
-    { id: "zoom", label: "Zoom", icon: Search },
-    { id: "isolate", label: "Isolate", icon: CircleDashed },
-    { id: "section", label: "Cross-section", icon: ScanLine },
-    { id: "layers", label: "Layers", icon: Layers3 },
-    { id: "compare", label: "Compare", icon: Box },
-    { id: "reset", label: "Reset", icon: RotateCcw },
+    { id: "rotate", label: t.toolRotate, icon: RotateCcw },
+    { id: "zoom", label: t.toolZoom, icon: Search },
+    { id: "isolate", label: t.toolIsolate, icon: CircleDashed },
+    { id: "section", label: t.toolSection, icon: ScanLine },
+    { id: "layers", label: t.toolLayers, icon: Layers3 },
+    { id: "compare", label: t.toolCompare, icon: Box },
+    { id: "reset", label: t.toolReset, icon: RotateCcw },
   ];
 
   return (
-    <section className="viewer-shell" aria-label={`${organ.name} interactive viewer`}>
+    <section className="viewer-shell" aria-label={fmt(t.viewerAria, { name: organ.name })}>
       <div className="viewer-glow" style={{ "--organ-accent": organ.accent } as React.CSSProperties} />
       <div ref={mountRef} className="three-mount" />
 
@@ -144,13 +175,23 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
 
       <aside className="tip-note" aria-label="Viewer instructions">
         <span><Sparkles size={15} /> Tip</span>
-        <p>Drag to rotate<br />Scroll to zoom<br />Click a dot to learn more</p>
+        <p>{t.tip1}<br />{t.tip2}<br />{t.tip3}</p>
       </aside>
+
+      {animate && (
+        <div className="function-chip" role="status">
+          <span><Play size={13} fill="currentColor" /> {functionAnimations[organ.id][lang].label}</span>
+          <small>{functionAnimations[organ.id][lang].desc}</small>
+          <button type="button" onClick={() => onAnimateChange(false)} aria-label={t.closeAria}>
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {selected && (
         <div className="hotspot-callout" ref={calloutRef} data-side="right">
           <div className="callout-body" style={{ "--hotspot-color": selected.color } as React.CSSProperties}>
-            <button className="callout-close" type="button" onClick={() => viewerRef.current?.clearSelection()} aria-label="Close">
+            <button className="callout-close" type="button" onClick={() => viewerRef.current?.clearSelection()} aria-label={t.closeAria}>
               <X size={13} />
             </button>
             <b>{selected.label}</b>
@@ -169,18 +210,18 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
       {loading && slowLoad && (
         <div className="model-loader" role="status" aria-live="polite">
           <div className="loader-orbit"><Maximize2 size={20} /></div>
-          <strong>Preparing the {organ.name.toLowerCase()}</strong>
+          <strong>{fmt(t.preparing, { name: organ.name.toLowerCase(), genitive: organ.genitive ?? organ.name.toLowerCase() })}</strong>
           <span>{Math.max(8, Math.round(progress * 100))}%</span>
         </div>
       )}
 
       <button className="auto-rotate" type="button" onClick={() => onAutoRotate(!autoRotate)} aria-pressed={autoRotate}>
-        <RotateCcw size={14} /> Auto rotate
+        <RotateCcw size={14} /> {t.autoRotate}
         <span className={`switch ${autoRotate ? "on" : ""}`}><i /></span>
       </button>
 
       <div className="view-caption">
-        <span>3D specimen · click a dot to explore</span>
+        <span>{t.caption}</span>
         <strong>{organ.scientificName}</strong>
       </div>
     </section>

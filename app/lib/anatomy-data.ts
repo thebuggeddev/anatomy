@@ -7,7 +7,28 @@ export type OrganId =
   | "eyeball"
   | "intestine"
   | "pancreas"
-  | "skin";
+  | "skin"
+  | "stomach"
+  | "gallbladder"
+  | "esophagus"
+  | "tongue"
+  | "spleen"
+  | "thymus"
+  | "lymph-node"
+  | "thyroid"
+  | "adrenal"
+  | "pituitary"
+  | "trachea"
+  | "larynx"
+  | "bladder"
+  | "uterus"
+  | "ovary"
+  | "testis"
+  | "prostate"
+  | "spinal-cord"
+  | "diaphragm"
+  | "biceps"
+  | "femur";
 
 export type Hotspot = {
   id: string;
@@ -16,6 +37,8 @@ export type Hotspot = {
   position: [number, number, number];
   color: string;
 };
+
+import { extraOrgans } from "./organs-extra.ts";
 
 export type Organ = {
   id: OrganId;
@@ -43,6 +66,10 @@ export type Organ = {
   /** Whether `/anatomy/<id>/*.webp` illustrations exist. Organs without them
    *  fall back to the accent glyph rather than a broken image. */
   illustrated: boolean;
+  /** Russian genitive-case form of the organ name (e.g. "сердца"), supplied
+   *  by `anatomy-ru.ts` for Russian UI templates ("Внутри сердца"). English
+   *  entries leave it unset. */
+  genitive?: string;
 };
 
 export const organs: Organ[] = [
@@ -230,7 +257,7 @@ export const organs: Organ[] = [
     accent: "#d78b77",
     description: "A folded digestive passage where nutrients are absorbed and the microbiome supports whole-body health.",
     poetic: "The inner garden",
-    size: "About 6–7 m when extended",
+    size: "Small intestine ~6–7 m; with the colon up to ~8.5 m",
     weight: "Varies with contents",
     location: "Central and lower abdomen",
     function: "Digestion and nutrient absorption",
@@ -252,7 +279,7 @@ export const organs: Organ[] = [
     id: "pancreas",
     name: "Pancreas",
     scientificName: "Pancreas",
-    system: "Endocrine System",
+    system: "Digestive & Endocrine",
     model: "/models/pancreas.glb",
     icon: "◈",
     accent: "#c69a5e",
@@ -306,6 +333,9 @@ export const organs: Organ[] = [
       { id: "follicle", label: "Hair Follicle", detail: "Anchors each hair", position: [0.89, -0.44, 1.4], color: "#d89bc4" },
     ],
   },
+
+  // The extended set: procedural models, glyph illustrations (see organs-extra.ts).
+  ...extraOrgans,
 ];
 
 export const organById = Object.fromEntries(organs.map((organ) => [organ.id, organ])) as Record<OrganId, Organ>;
