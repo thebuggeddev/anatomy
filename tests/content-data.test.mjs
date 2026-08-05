@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { organs } from "../app/lib/anatomy-data.ts";
+import { quizBank, QUIZ_QUESTIONS_PER_ORGAN } from "../app/lib/content/questions.ts";
+import { bodySystems, systemById, systemForOrgan } from "../app/lib/content/systems.ts";
+import { lessons } from "../app/lib/content/lessons.ts";
+
+const organIds = organs.map((organ) => organ.id);
+
+describe("quiz bank", () => {
+  for (const organ of organs) {
+    it(`${organ.id}: ${QUIZ_QUESTIONS_PER_ORGAN} valid bilingual questions`, () => {
+      const questions = quizBank[organ.id];
+      assert.equal(questions.length, QUIZ_QUESTIONS_PER_ORGAN, "wrong question count");
+      for (const [index, question] of questions.entries()) {
+        for (const lang of ["en", "ru"]) {
+          const q = question[lang];
+          assert.ok(q.prompt.length > 10, `q${index} ${lang}: short prompt`);
+          assert.ok(q.options.length >= 3, `q${index} ${lang}: fewer than 3 options`);
+          assert.ok(Number.isInteger(q.correct) && q.correct >= 0 && q.correct < q.options.length,
+            `q${index} ${lang}: invalid correct index`);
+          assert.ok(q.explanation.length > 20, `q${index} ${lang}: short explanation`);
+        }
+        // EN and RU mirrors stay in sync: same option count.
+        assert.equal(question.en.options.length, question.ru.options.length,
+          `q${index}: option count differs between languages`);
+      }
+    });
+  }
+});
+
+describe("body systems", () => {
+  it("lists twelve systems with bilingual descriptions", () => {
+    assert.equal(bodySystems.length, 12, "expected 12 systems");
+    for (const system of bodySystems) {
+      for (const lang of ["en", "ru"]) {
+        assert.ok(system[lang].name.length > 3, `${system.id} ${lang}: missing name`);
+        assert.ok(system[lang].description.length > 40, `${system.id} ${lang}: missing description`);
+      }
+      for (const id of system.organIds) {
+        assert.ok(organIds.includes(id), `${system.id}: unknown organ "${id}"`);
+      }
+      assert.ok(systemById[system.id], `systemById missing ${system.id}`);
+    }
+  });
+
+  it("maps every modelled organ to a known system", () => {
+    for (const id of organIds) {
+      const systemId = systemForOrgan[id];
+      assert.ok(systemId, `${id}: no system mapped`);
+      assert.ok(systemById[systemId], `${id}: maps to unknown system "${systemId}"`);
+      assert.ok(systemById[systemId].organIds.includes(id), `${id}: not listed in its own system`);
+    }
+  });
+});
+
+describe("lessons", () => {
+  for (const organ of organs) {
+    it(`${organ.id}: complete bilingual lesson`, () => {
+      const lesson = lessons[organ.id];
+      assert.ok(lesson.en.objectives.length >= 3, "too few objectives");
+      assert.ok(lesson.en.structure.length > 80, "structure too short");
+      assert.ok(lesson.en.function.length > 80, "function too short");
+      assert.ok(lesson.en.clinical.length >= 2, "too few clinical points");
+      assert.ok(lesson.en.sources.length >= 2, "too few sources");
+      assert.equal(lesson.en.objectives.length, lesson.ru.objectives.length, "objectives count differs");
+      assert.equal(lesson.en.clinical.length, lesson.ru.clinical.length, "clinical count differs");
+      // Sources may legitimately differ: the Russian lessons add Russian-
+      // language textbooks (Sinelnikov, Sapin) alongside the international ones.
+      for (const lang of ["en", "ru"]) {
+        const lessonLang = lesson[lang];
+        assert.ok(lessonLang.objectives.every((item) => item.length > 15), `${lang}: short objective`);
+        assert.ok(lessonLang.clinical.every((item) => item.length > 15), `${lang}: short clinical point`);
+        assert.ok(lessonLang.sources.every((item) => item.length > 10), `${lang}: short source`);
+      }
+    });
+  }
+});

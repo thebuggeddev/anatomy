@@ -25,9 +25,12 @@ import {
 import { OrganViewer } from "./OrganViewer";
 import { organById, organs, type Organ, type OrganId } from "../lib/anatomy-data";
 import { localizeOrgan } from "../lib/anatomy-ru";
+import { quizBank } from "../lib/content/questions";
+import { bodySystems, systemById, systemForOrgan } from "../lib/content/systems";
+import { lessons, type BilingualLesson } from "../lib/content/lessons";
 import { fmt, useLanguage, useT } from "../lib/i18n";
 
-type Modal = "lesson" | "quiz" | "animation" | "system" | null;
+type Modal = "lesson" | "quiz" | "animation" | "system" | "systems" | "compare" | null;
 
 /**
  * Renders an organ illustration, or its accent glyph for organs that ship as a
@@ -86,7 +89,21 @@ export function AnatomyApp() {
   );
   const localizedOrgans = useMemo(() => organs.map((item) => localizeOrgan(item, lang)), [lang]);
   const filteredOrgans = useMemo(
-    () => localizedOrgans.filter((item) => `${item.name} ${item.system}`.toLowerCase().includes(query.toLowerCase())),
+    () =>
+      localizedOrgans.filter((item) =>
+        [
+          item.name,
+          item.system,
+          item.description,
+          item.function,
+          item.tissue,
+          item.conditions.join(" "),
+          item.hotspots.map((hotspot) => `${hotspot.label} ${hotspot.detail}`).join(" "),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      ),
     [localizedOrgans, query],
   );
   // Russian templates that need the genitive case ("Внутри сердца"); English
@@ -112,6 +129,7 @@ export function AnatomyApp() {
     setOrganId(id);
     setMobileLibrary(false);
     setCompare(false);
+    setModal(null);
   };
 
   // Warms the model in the HTTP cache while the pointer is still travelling,
@@ -131,7 +149,7 @@ export function AnatomyApp() {
         </button>
         <nav className="main-nav" aria-label="Primary navigation">
           <button className="active"><Compass size={17} /> {t.navExplore}</button>
-          <button><BrainCircuit size={17} /> {t.navSystems}</button>
+          <button onClick={() => setModal("systems")}><BrainCircuit size={17} /> {t.navSystems}</button>
           <button onClick={() => setModal("lesson")}><BookOpen size={17} /> {t.navLessons}</button>
           <button><LibraryBig size={17} /> {t.navLibrary}</button>
           <button><NotebookPen size={17} /> {t.navNotes}</button>
@@ -242,6 +260,7 @@ export function AnatomyApp() {
           <b>vs.</b>
           <div className="compare-organ"><OrganArt organ={reference} asset="thumb" alt="" /><span>{t.reference}</span><strong>{reference.name}</strong><small>{reference.system}</small></div>
           <dl><div><dt>{t.primaryRole}</dt><dd>{organ.function}</dd></div><div><dt>{t.scale}</dt><dd>{organ.size}</dd></div></dl>
+          <button className="compare-full" onClick={() => setModal("compare")}>{t.compareFull} <ArrowRight size={14} /></button>
           <button onClick={() => setCompare(false)} aria-label={t.closeCompareAria}><X size={16} /></button>
         </section>
       )}
@@ -258,7 +277,7 @@ export function AnatomyApp() {
         <article>
           <header><div><em>{t.compareOrgans}</em><h3>{organ.comparison}</h3></div><Share2 size={17} /></header>
           <div className="comparison-visual organ-card-image"><OrganArt organ={organ} asset="compare" alt={fmt(t.compareAlt, { comparison: organ.comparison })} /></div>
-          <button onClick={() => setCompare(true)}>{t.openComparison} <ArrowRight size={14} /></button>
+          <button onClick={() => setModal("compare")}>{t.openComparison} <ArrowRight size={14} /></button>
         </article>
         <article>
           <header><div><em>{t.functionAnimation}</em><h3>{organ.function}</h3></div><Play size={17} /></header>
@@ -295,7 +314,21 @@ export function AnatomyApp() {
         </article>
       </section>
 
-      {modal && <LearningModal type={modal} organ={organ} onClose={() => setModal(null)} />}
+      <footer className="site-footer">
+        <p><strong>Anatomy Atelier</strong> — {t.tagline.toLowerCase()}.</p>
+        <p>{t.disclaimerText}</p>
+      </footer>
+
+      {modal && (
+        <LearningModal
+          key={`${modal}-${organ.id}`}
+          type={modal}
+          organ={organ}
+          reference={reference}
+          onClose={() => setModal(null)}
+          onSelectOrgan={selectOrgan}
+        />
+      )}
       {mobileLibrary && <button className="drawer-backdrop" aria-label={t.libraryCloseAria} onClick={() => setMobileLibrary(false)} />}
     </main>
   );
@@ -305,10 +338,24 @@ const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
   quiz: "?",
   animation: "▶",
   system: "⌖",
+  systems: "❖",
+  compare: "⇄",
   lesson: "✦",
 };
 
-function LearningModal({ type, organ, onClose }: { type: Exclude<Modal, null>; organ: Organ; onClose: () => void }) {
+function LearningModal({
+  type,
+  organ,
+  reference,
+  onClose,
+  onSelectOrgan,
+}: {
+  type: Exclude<Modal, null>;
+  organ: Organ;
+  reference: Organ;
+  onClose: () => void;
+  onSelectOrgan: (id: OrganId) => void;
+}) {
   const { lang } = useLanguage();
   const t = useT();
   const organName = organ.name;
@@ -317,15 +364,15 @@ function LearningModal({ type, organ, onClose }: { type: Exclude<Modal, null>; o
   const title =
     type === "quiz" ? fmt(t.quizTitle, { name: organName })
     : type === "animation" ? fmt(t.animationTitle, { name: organName })
-    // Avoids gluing onto `system`, whose wording varies per organ
-    // ("Cardiovascular" vs "Nervous System"), and stays grammatical for the
-    // plural organs too.
     : type === "system" ? fmt(t.systemTitle, { name: organName })
+    : type === "systems" ? t.systemsModalTitle
+    : type === "compare" ? t.compareModalTitle
     : fmt(t.lessonTitle, { name: nameLower, genitive: genRef });
+  const wide = type === "system" || type === "systems" || type === "compare";
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <section
-        className={`learning-modal ${type === "system" ? "wide" : ""}`}
+        className={`learning-modal ${wide ? "wide" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
@@ -336,12 +383,11 @@ function LearningModal({ type, organ, onClose }: { type: Exclude<Modal, null>; o
         <em>{t.guidedDiscovery}</em>
         <h2 id="modal-title">{title}</h2>
         {type === "quiz" ? (
-          <div className="quiz-options">
-            <p>{fmt(t.quizPrompt, { name: nameLower, genitive: genRef })}</p>
-            <button onClick={onClose}>{t.quizOption1}</button>
-            <button onClick={onClose}>{t.quizOption2}</button>
-            <button onClick={onClose}>{t.quizOption3}</button>
-          </div>
+          <QuizFlow organ={organ} onClose={onClose} />
+        ) : type === "systems" ? (
+          <SystemsView currentOrganId={organ.id} onSelectOrgan={onSelectOrgan} />
+        ) : type === "compare" ? (
+          <CompareTable organ={organ} reference={reference} />
         ) : type === "system" ? (
           <>
             <p>{fmt(t.systemPrompt, { location: organ.location, name: nameLower, genitive: genRef })}</p>
@@ -357,14 +403,259 @@ function LearningModal({ type, organ, onClose }: { type: Exclude<Modal, null>; o
             </dl>
             <button className="lesson-button" onClick={onClose}>{t.continueExploring} <ArrowRight size={16} /></button>
           </>
-        ) : (
+        ) : type === "animation" ? (
           <>
             <p>{t.lessonBody}</p>
-            <div className={`modal-demo ${type === "animation" ? "moving" : ""}`}><OrganArt organ={organ} asset="organ" alt={fmt(t.demoAlt, { name: organName })} /></div>
+            <div className="modal-demo moving"><OrganArt organ={organ} asset="organ" alt={fmt(t.demoAlt, { name: organName })} /></div>
             <button className="lesson-button" onClick={onClose}>{t.continueExploring} <ArrowRight size={16} /></button>
           </>
+        ) : (
+          <LessonContent lesson={lessons[organ.id][lang]} />
         )}
       </section>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- quiz */
+
+export function QuizFlow({ organ, onClose }: { organ: Organ; onClose: () => void }) {
+  const { lang } = useLanguage();
+  const t = useT();
+  const questions = quizBank[organ.id].map((question) => question[lang]);
+  const total = questions.length;
+  const [index, setIndex] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [score, setScore] = useState(0);
+  const [finished, setFinished] = useState(false);
+
+  if (finished) {
+    const ratio = score / total;
+    const message = ratio >= 0.8 ? t.quizMsgExcellent : ratio >= 0.6 ? t.quizMsgGood : t.quizMsgPractice;
+    return (
+      <div className="quiz-flow quiz-results">
+        <p className="quiz-result-score">{fmt(t.quizScore, { score: String(score), total: String(total) })}</p>
+        <p className="quiz-result-message">{message}</p>
+        <div className="quiz-actions">
+          <button
+            className="lesson-button"
+            onClick={() => {
+              setIndex(0);
+              setPicked(null);
+              setScore(0);
+              setFinished(false);
+            }}
+          >
+            {t.quizTryAgain} <ArrowRight size={16} />
+          </button>
+          <button onClick={onClose}>{t.quizBackToExploring}</button>
+        </div>
+      </div>
+    );
+  }
+
+  const question = questions[Math.min(index, total - 1)];
+  const answered = picked !== null;
+
+  return (
+    <div className="quiz-flow">
+      <p className="quiz-progress" aria-live="polite">
+        {fmt(t.quizQuestionCount, { current: String(index + 1), total: String(total) })}
+        <span>{t.quizResults}: {score}/{total}</span>
+      </p>
+      <p className="quiz-prompt">{question.prompt}</p>
+      <div className="quiz-options" role="group" aria-label={question.prompt}>
+        {question.options.map((option, optionIndex) => {
+          const isCorrect = optionIndex === question.correct;
+          const isPicked = optionIndex === picked;
+          let className = "quiz-option";
+          if (answered) {
+            if (isCorrect) className += " correct";
+            else if (isPicked) className += " incorrect";
+            else className += " dimmed";
+          }
+          return (
+            <button
+              key={optionIndex}
+              type="button"
+              className={className}
+              disabled={answered}
+              onClick={() => {
+                if (answered) return;
+                setPicked(optionIndex);
+                if (isCorrect) setScore((current) => current + 1);
+              }}
+            >
+              <i>{String.fromCharCode(65 + optionIndex)}</i>
+              <span>{option}</span>
+              {answered && isCorrect && <b className="quiz-mark">✓</b>}
+              {answered && isPicked && !isCorrect && <b className="quiz-mark">✗</b>}
+            </button>
+          );
+        })}
+      </div>
+      {answered && (
+        <div className={`quiz-feedback ${picked === question.correct ? "good" : "bad"}`} role="status">
+          <b>{picked === question.correct ? t.quizCorrect : t.quizIncorrect}</b>
+          <p><em>{t.quizWhy}:</em> {question.explanation}</p>
+        </div>
+      )}
+      {answered && (
+        <button
+          className="lesson-button quiz-next"
+          onClick={() => {
+            if (index + 1 < total) {
+              setIndex(index + 1);
+              setPicked(null);
+            } else {
+              setFinished(true);
+            }
+          }}
+        >
+          {index + 1 < total ? t.quizNext : t.quizResults} <ArrowRight size={16} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------- systems */
+
+export function SystemsView({ currentOrganId, onSelectOrgan }: { currentOrganId: OrganId; onSelectOrgan: (id: OrganId) => void }) {
+  const { lang } = useLanguage();
+  const t = useT();
+  const [selectedId, setSelectedId] = useState<string>(systemForOrgan[currentOrganId]);
+  const selected = systemById[selectedId];
+  const localized = selected[lang];
+
+  return (
+    <div className="systems-view">
+      <p className="systems-intro">{t.systemsIntro}</p>
+      <div className="systems-layout">
+        <div className="systems-list" role="tablist" aria-label={t.systemsSelect}>
+          {bodySystems.map((system) => {
+            const item = system[lang];
+            return (
+              <button
+                key={system.id}
+                type="button"
+                role="tab"
+                aria-selected={system.id === selectedId}
+                className={`system-item ${system.id === selectedId ? "active" : ""}`}
+                onClick={() => setSelectedId(system.id)}
+              >
+                <span>{item.name}</span>
+                <small>{system.organIds.length} {t.systemsModels.toLowerCase()}</small>
+              </button>
+            );
+          })}
+        </div>
+        <div className="systems-detail" role="tabpanel">
+          <h3>{localized.name}</h3>
+          <p>{localized.description}</p>
+          {selected.organIds.length > 0 ? (
+            <>
+              <h4>{t.systemsModels}</h4>
+              <div className="systems-organs">
+                {selected.organIds.map((id) => {
+                  const item = localizeOrgan(organById[id], lang);
+                  return (
+                    <button key={id} type="button" onClick={() => onSelectOrgan(id)}>
+                      <OrganArt organ={item} asset="thumb" alt="" />
+                      <span><b>{item.name}</b><small>{item.poetic}</small></span>
+                      <ArrowRight size={14} />
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <p className="systems-coming"><Sparkles size={15} /> {t.systemsNoModels}</p>
+          )}
+        </div>
+      </div>
+      <button className="lesson-button" onClick={() => setSelectedId(systemForOrgan[currentOrganId])}>
+        {t.systemsAllSystems} <ArrowRight size={16} />
+      </button>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ comparison */
+
+export function CompareTable({ organ, reference }: { organ: Organ; reference: Organ }) {
+  const t = useT();
+  const rows: [string, string, string][] = [
+    [t.primaryRole, organ.function, reference.function],
+    [t.factSize, organ.size, reference.size],
+    [t.factWeight, organ.weight, reference.weight],
+    [t.factLocation, organ.location, reference.location],
+    [t.factBlood, organ.bloodSupply, reference.bloodSupply],
+    [t.commonConditions, organ.conditions.slice(0, 4).join(", "), reference.conditions.slice(0, 4).join(", ")],
+  ];
+  return (
+    <div className="compare-table-wrap">
+      <table className="compare-table">
+        <thead>
+          <tr>
+            <th scope="col">{t.compareProperty}</th>
+            <th scope="col">{t.compareOrgan}: {organ.name}</th>
+            <th scope="col">{t.compareReference}: {reference.name}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([property, left, right]) => (
+            <tr key={property}>
+              <th scope="row">{property}</th>
+              <td>{left}</td>
+              <td>{right}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- lesson */
+
+export function LessonContent({ lesson }: { lesson: BilingualLesson["en"] }) {
+  const t = useT();
+  return (
+    <div className="lesson-body">
+      <div className="lesson-block">
+        <h3>{t.lessonObjectives}</h3>
+        <ul>
+          {lesson.objectives.map((objective) => (
+            <li key={objective}>{objective}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="lesson-block">
+        <h3>{t.lessonStructure}</h3>
+        <p>{lesson.structure}</p>
+      </div>
+      <div className="lesson-block">
+        <h3>{t.lessonFunctionTitle}</h3>
+        <p>{lesson.function}</p>
+      </div>
+      <div className="lesson-block">
+        <h3>{t.lessonClinicalTitle}</h3>
+        <ul>
+          {lesson.clinical.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="lesson-block lesson-sources">
+        <h3>{t.lessonSources}</h3>
+        <ul>
+          {lesson.sources.map((source) => (
+            <li key={source}>{source}</li>
+          ))}
+        </ul>
+        <em className="lesson-not-medical">{t.lessonNotMedical}</em>
+      </div>
     </div>
   );
 }

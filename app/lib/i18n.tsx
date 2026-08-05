@@ -104,6 +104,41 @@ export type UiStrings = {
   langRu: string;
   ruTitle: string;
   enTitle: string;
+  // Quiz
+  quizCorrect: string;
+  quizIncorrect: string;
+  quizWhy: string;
+  quizNext: string;
+  quizResults: string;
+  quizScore: string;
+  quizTryAgain: string;
+  quizBackToExploring: string;
+  quizQuestionCount: string;
+  quizMsgExcellent: string;
+  quizMsgGood: string;
+  quizMsgPractice: string;
+  // Systems modal
+  systemsModalTitle: string;
+  systemsIntro: string;
+  systemsSelect: string;
+  systemsModels: string;
+  systemsNoModels: string;
+  systemsAllSystems: string;
+  // Lesson
+  lessonObjectives: string;
+  lessonStructure: string;
+  lessonFunctionTitle: string;
+  lessonClinicalTitle: string;
+  lessonSources: string;
+  lessonNotMedical: string;
+  // Compare modal
+  compareModalTitle: string;
+  compareFull: string;
+  compareProperty: string;
+  compareOrgan: string;
+  compareReference: string;
+  // Footer
+  disclaimerText: string;
 };
 
 const en: UiStrings = {
@@ -196,6 +231,37 @@ const en: UiStrings = {
   langRu: "Russian",
   ruTitle: "Anatomy Atelier — изучайте анатомию как художник",
   enTitle: "Anatomy Atelier — Learn anatomy like an artist",
+  quizCorrect: "Correct!",
+  quizIncorrect: "Not quite",
+  quizWhy: "Why",
+  quizNext: "Next question",
+  quizResults: "Results",
+  quizScore: "You scored {score} out of {total}",
+  quizTryAgain: "Try again",
+  quizBackToExploring: "Back to exploring",
+  quizQuestionCount: "Question {current} of {total}",
+  quizMsgExcellent: "Excellent! You know this organ well.",
+  quizMsgGood: "Good work — re-read the explanations to solidify the details.",
+  quizMsgPractice: "A good start. Review the lesson, then try again.",
+  systemsModalTitle: "Body systems",
+  systemsIntro: "The human body is organised into twelve systems. Select one to see its role and the models available here.",
+  systemsSelect: "Select a system",
+  systemsModels: "Models available",
+  systemsNoModels: "Interactive models for this system are coming soon.",
+  systemsAllSystems: "All systems",
+  lessonObjectives: "Learning objectives",
+  lessonStructure: "Structure",
+  lessonFunctionTitle: "Function",
+  lessonClinicalTitle: "Clinical perspective",
+  lessonSources: "Sources",
+  lessonNotMedical: "Educational material only — not medical advice.",
+  compareModalTitle: "Side-by-side comparison",
+  compareFull: "Full comparison",
+  compareProperty: "Property",
+  compareOrgan: "Organ",
+  compareReference: "Reference",
+  disclaimerText:
+    "Anatomy Atelier is an educational resource. All content is provided for learning purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare professional.",
 };
 
 const ru: UiStrings = {
@@ -288,6 +354,37 @@ const ru: UiStrings = {
   langRu: "Русский",
   ruTitle: "Anatomy Atelier — изучайте анатомию как художник",
   enTitle: "Anatomy Atelier — Learn anatomy like an artist",
+  quizCorrect: "Верно!",
+  quizIncorrect: "Не совсем",
+  quizWhy: "Почему",
+  quizNext: "Следующий вопрос",
+  quizResults: "Результат",
+  quizScore: "Ваш результат: {score} из {total}",
+  quizTryAgain: "Попробовать снова",
+  quizBackToExploring: "Вернуться к изучению",
+  quizQuestionCount: "Вопрос {current} из {total}",
+  quizMsgExcellent: "Отлично! Вы хорошо знаете этот орган.",
+  quizMsgGood: "Хорошая работа — перечитайте пояснения, чтобы закрепить детали.",
+  quizMsgPractice: "Неплохое начало. Повторите урок и попробуйте ещё раз.",
+  systemsModalTitle: "Системы организма",
+  systemsIntro: "Тело человека организовано в двенадцать систем. Выберите систему, чтобы узнать её роль и доступные модели.",
+  systemsSelect: "Выберите систему",
+  systemsModels: "Доступные модели",
+  systemsNoModels: "Интерактивные модели этой системы скоро появятся.",
+  systemsAllSystems: "Все системы",
+  lessonObjectives: "Цели занятия",
+  lessonStructure: "Строение",
+  lessonFunctionTitle: "Функция",
+  lessonClinicalTitle: "Клинический взгляд",
+  lessonSources: "Источники",
+  lessonNotMedical: "Учебный материал — не медицинская рекомендация.",
+  compareModalTitle: "Сравнение органов",
+  compareFull: "Полное сравнение",
+  compareProperty: "Параметр",
+  compareOrgan: "Орган",
+  compareReference: "Эталон",
+  disclaimerText:
+    "Anatomy Atelier — образовательный ресурс. Весь контент предоставлен только для обучения и не заменяет профессиональную медицинскую консультацию, диагностику или лечение. Обращайтесь к квалифицированному медицинскому специалисту.",
 };
 
 export const ui: Record<Language, UiStrings> = { en, ru };
