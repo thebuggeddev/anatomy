@@ -506,6 +506,21 @@ export class AnatomyViewer {
     this.dirty = true;
   }
 
+  /** Re-labels the dots without reloading the model — used by the language
+   *  switcher, where the geometry is unchanged but labels differ. */
+  updateHotspots(hotspots: Hotspot[]) {
+    if (!this.organ) return;
+    this.hotspots.attach(this.organ.pivot, hotspots, this.organ.meshes);
+    this.hotspots.setPixelSize(DOT_PIXELS, this.height, CAMERA_FOV);
+    if (this.crossSection) this.applyClipping(true);
+    this.dirty = true;
+  }
+
+  /** Localized screen-reader description of the canvas. */
+  setAriaLabel(label: string) {
+    this.renderer.domElement.setAttribute("aria-label", label);
+  }
+
   private positionCallout() {
     if (!this.calloutEl || !this.selectedId) return;
     const point = this.hotspots.screenPosition(this.selectedId, this.camera, this.width, this.height);

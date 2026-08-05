@@ -43,6 +43,10 @@ export type Organ = {
   /** Whether `/anatomy/<id>/*.webp` illustrations exist. Organs without them
    *  fall back to the accent glyph rather than a broken image. */
   illustrated: boolean;
+  /** Russian genitive-case form of the organ name (e.g. "сердца"), supplied
+   *  by `anatomy-ru.ts` for Russian UI templates ("Внутри сердца"). English
+   *  entries leave it unset. */
+  genitive?: string;
 };
 
 export const organs: Organ[] = [
@@ -230,7 +234,7 @@ export const organs: Organ[] = [
     accent: "#d78b77",
     description: "A folded digestive passage where nutrients are absorbed and the microbiome supports whole-body health.",
     poetic: "The inner garden",
-    size: "About 6–7 m when extended",
+    size: "Small intestine ~6–7 m; with the colon up to ~8.5 m",
     weight: "Varies with contents",
     location: "Central and lower abdomen",
     function: "Digestion and nutrient absorption",
@@ -252,7 +256,7 @@ export const organs: Organ[] = [
     id: "pancreas",
     name: "Pancreas",
     scientificName: "Pancreas",
-    system: "Endocrine System",
+    system: "Digestive & Endocrine",
     model: "/models/pancreas.glb",
     icon: "◈",
     accent: "#c69a5e",

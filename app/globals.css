@@ -43,9 +43,9 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 .topbar {
   height: 68px;
   display: grid;
-  grid-template-columns: minmax(300px, 1fr) auto minmax(260px, 1fr) auto;
+  grid-template-columns: minmax(300px, 1fr) auto minmax(240px, 1fr) auto auto;
   align-items: center;
-  gap: 22px;
+  gap: 18px;
   max-width: 1720px;
   margin: 0 auto;
 }
@@ -111,6 +111,34 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 }
 .search-box input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px; }
 .search-box input::placeholder { color: #a49b93; }
+
+.lang-switch {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.lang-switch button {
+  border: 0;
+  background: transparent;
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.lang-switch button:hover { color: var(--ink); }
+.lang-switch button.active { background: var(--coral); color: #fff; }
+.lang-switch button.active:hover { color: #fff; }
+.lang-switch button:focus-visible { outline: 2px solid #8b6fc4; outline-offset: 2px; }
 
 .profile, .mobile-library-trigger {
   display: flex;
@@ -485,7 +513,7 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 
 @media (max-width: 1350px) {
   .app-shell { padding: 16px; }
-  .topbar { grid-template-columns: 1fr auto auto; gap: 12px; }
+  .topbar { grid-template-columns: 1fr auto auto auto; gap: 12px; }
   .brand em { display: none; }
   .search-box { display: none; }
   .workspace { grid-template-columns: 250px minmax(500px,1fr) 300px; height: min(700px, calc(100vh - 105px)); }
@@ -493,7 +521,7 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 }
 
 @media (max-width: 1040px) {
-  .topbar { grid-template-columns: 1fr auto auto; }
+  .topbar { grid-template-columns: 1fr auto auto auto; }
   .main-nav button span { display: none; }
   .main-nav button { padding: 10px; }
   .workspace { grid-template-columns: 210px minmax(450px,1fr); height: 690px; }
@@ -507,9 +535,11 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 
 @media (max-width: 760px) {
   .app-shell { padding: 10px; overflow: hidden; }
-  .topbar { height: 58px; grid-template-columns: 1fr auto auto; }
+  .topbar { height: 58px; grid-template-columns: 1fr auto auto auto; }
   .brand strong { font-size: 29px; }
   .main-nav { display: none; }
+  .lang-switch { height: 36px; }
+  .lang-switch button { padding: 5px 9px; }
   .profile span { width: 34px; height: 34px; }
   .mobile-library-trigger { display: flex; }
   .workspace { display: block; margin-top: 8px; }
