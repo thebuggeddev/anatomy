@@ -1,10 +1,11 @@
-import { LanguageProvider } from "./lib/i18n";
+import { LanguageDocumentSync } from "./lib/i18n";
 import { AnatomyApp } from "./components/AnatomyApp";
 
 export default function Home() {
   return (
-    <LanguageProvider>
+    <>
+      <LanguageDocumentSync />
       <AnatomyApp />
-    </LanguageProvider>
+    </>
   );
 }

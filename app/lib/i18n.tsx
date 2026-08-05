@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 export type Language = "en" | "ru";
 
@@ -302,8 +302,6 @@ type LanguageContextValue = {
   setLang: (next: Language) => void;
 };
 
-const LanguageContext = createContext<LanguageContextValue | null>(null);
-
 function detectLanguage(): Language {
   if (typeof window === "undefined") return "en";
   try {
@@ -321,6 +319,10 @@ function detectLanguage(): Language {
  * render; on the client the store is initialised from localStorage/navigator
  * once, so the correct language applies right after hydration without a flash
  * of English and without a hydration mismatch.
+ *
+ * No Context provider is involved: this is a one-page app, so the store is
+ * simply subscribed to with `useSyncExternalStore` wherever the language is
+ * needed.
  */
 const store = {
   lang: detectLanguage(),
@@ -347,22 +349,23 @@ const store = {
   },
 };
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
+export function useLanguage(): LanguageContextValue {
   const lang = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   const setLang = useCallback((next: Language) => store.set(next), []);
+  return { lang, setLang };
+}
 
+/**
+ * Keeps document-level language signals in sync. Mounted once at the page
+ * root (`app/page.tsx`), so it survives any component re-render.
+ */
+export function LanguageDocumentSync() {
+  const { lang } = useLanguage();
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = lang === "ru" ? ru.ruTitle : en.enTitle;
   }, [lang]);
-
-  return <LanguageContext.Provider value={{ lang, setLang }}>{children}</LanguageContext.Provider>;
-}
-
-export function useLanguage(): LanguageContextValue {
-  const value = useContext(LanguageContext);
-  if (!value) throw new Error("useLanguage must be used within <LanguageProvider>");
-  return value;
+  return null;
 }
 
 export function useT(): UiStrings {
