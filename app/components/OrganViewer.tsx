@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Box,
   CircleDashed,
+  Grid2x2,
   Layers3,
   Maximize2,
   RotateCcw,
-  ScanLine,
   Search,
   Sparkles,
   X,
@@ -32,7 +32,9 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [slowLoad, setSlowLoad] = useState(false);
-  const [activeTool, setActiveTool] = useState<string | null>(null);
+  // The three viewer tools are independent toggles, so a single "active tool"
+  // could only ever describe one of them while the other two stayed on unseen.
+  const [active, setActive] = useState({ isolate: false, section: false, wireframe: false });
 
   // A typical organ is ready well inside a second — flashing a loading panel for
   // that reads as jank. It only appears if the fetch is genuinely slow; the flag
@@ -101,25 +103,34 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
     if (!viewer) return;
     if (tool === "rotate") onAutoRotate(!autoRotate);
     if (tool === "zoom") viewer.zoom(-1);
-    if (tool === "isolate") setActiveTool(viewer.toggleIsolate() ? tool : null);
-    if (tool === "section") setActiveTool(viewer.toggleCrossSection() ? tool : null);
-    if (tool === "layers") setActiveTool(viewer.toggleLayers() ? tool : null);
+    if (tool === "isolate") setActive((state) => ({ ...state, isolate: viewer.toggleIsolate() }));
+    if (tool === "section") setActive((state) => ({ ...state, section: viewer.toggleCrossSection() }));
+    if (tool === "wireframe") setActive((state) => ({ ...state, wireframe: viewer.toggleWireframe() }));
     if (tool === "compare") onCompare();
     if (tool === "reset") {
+      // reset() clears every tool in the viewer too, so mirroring it here keeps
+      // the buttons honest.
       viewer.reset();
-      setActiveTool(null);
+      setActive({ isolate: false, section: false, wireframe: false });
     }
   };
 
   const tools = [
-    { id: "rotate", label: "Rotate", icon: RotateCcw },
-    { id: "zoom", label: "Zoom", icon: Search },
-    { id: "isolate", label: "Isolate", icon: CircleDashed },
-    { id: "section", label: "Cross-section", icon: ScanLine },
-    { id: "layers", label: "Layers", icon: Layers3 },
-    { id: "compare", label: "Compare", icon: Box },
-    { id: "reset", label: "Reset", icon: RotateCcw },
-  ];
+    { id: "rotate", label: "Rotate", icon: RotateCcw, toggle: true },
+    { id: "zoom", label: "Zoom", icon: Search, toggle: false },
+    { id: "isolate", label: "Isolate", icon: CircleDashed, toggle: true },
+    // The layered metaphor belongs to the tool that actually opens the organ up.
+    { id: "section", label: "Cross-section", icon: Layers3, toggle: true },
+    { id: "wireframe", label: "Wireframe", icon: Grid2x2, toggle: true },
+    { id: "compare", label: "Compare", icon: Box, toggle: true },
+    { id: "reset", label: "Reset", icon: RotateCcw, toggle: false },
+  ] as const;
+
+  const isActive = (id: string) => {
+    if (id === "compare") return compare;
+    if (id === "rotate") return autoRotate;
+    return id in active && active[id as keyof typeof active];
+  };
 
   return (
     <section className="viewer-shell" aria-label={`${organ.name} interactive viewer`}>
@@ -127,13 +138,13 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
       <div ref={mountRef} className="three-mount" />
 
       <div className="viewer-tools" aria-label="3D viewer tools">
-        {tools.map(({ id, label, icon: Icon }) => (
+        {tools.map(({ id, label, icon: Icon, toggle }) => (
           <button
             key={id}
             type="button"
-            className={`tool-button ${(activeTool === id || (id === "compare" && compare)) ? "active" : ""}`}
+            className={`tool-button ${isActive(id) ? "active" : ""}`}
             onClick={() => handleTool(id)}
-            aria-pressed={activeTool === id || (id === "compare" && compare)}
+            aria-pressed={toggle ? isActive(id) : undefined}
             title={label}
           >
             <Icon size={19} strokeWidth={1.65} />

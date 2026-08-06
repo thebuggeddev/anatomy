@@ -190,7 +190,9 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 .organ-glyph img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; transform: scale(1.14); }
 .organ-item b { display: block; font: 500 17px/1.1 var(--font-serif), serif; }
 .organ-item small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
-.organ-item .favorite { color: #ef8d7d; }
+/* Marks the selected organ. A heart lived here, which read as "favourited" —
+   the Bookmark control in the panel heading owns that meaning. */
+.organ-item .selected-mark { color: color-mix(in srgb, var(--item-accent), #5b3a30 22%); }
 /* `:not(.organ-card-image)` keeps the clickable artwork out of the footer
    button styling — both are direct children of the card. */
 .view-all, .learning-cards article > button:not(.organ-card-image) {

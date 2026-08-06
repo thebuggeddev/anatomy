@@ -13,11 +13,17 @@ type ViewerCallbacks = {
 const DOT_PIXELS = 34;
 const CAMERA_FOV = 34;
 const DEPTH_PREPASS = "depth-prepass";
-const PLINTH_Y = -2.5;
-const PLINTH_TOP = PLINTH_Y + 0.17;
-/** Slightly above eye level, so the plinth reads as a disc the organ sits on
- *  rather than an edge-on band across the background. */
-const HOME_CAMERA = { x: 0, y: 1.05, z: 8.2 };
+/** Clip constant at which nothing is cut away — past the fitted half-diagonal,
+ *  so the organ stays whole whichever way the cutting plane happens to face. */
+const CLIP_OPEN = 3.2;
+/** Gap between the underside of the specimen and its contact shadow. */
+const SHADOW_DROP = 0.16;
+const SHADOW_OPACITY = 0.62;
+/** Studio dressing level while Isolate is on: present, but out of the way. */
+const ISOLATED_DRESSING = 0.12;
+/** The specimen floats free, so the camera sits nearly level with it — there is
+ *  no longer a plinth that needs to read as a disc rather than an edge-on band. */
+const HOME_CAMERA = { x: 0, y: 0.3, z: 8.2 };
 const HOME_TARGET = { x: 0, y: 0.02, z: 0 };
 
 export class AnatomyViewer {
@@ -30,18 +36,36 @@ export class AnatomyViewer {
   private callbacks: ViewerCallbacks;
   private container: HTMLElement;
   private organ: LoadedOrgan | null = null;
-  private plinth!: THREE.Mesh;
   private contactShadow!: THREE.Mesh;
+  private particles!: THREE.Points;
+  private glow!: THREE.PointLight;
 
   private frame = 0;
   private clock = new THREE.Clock();
   private resizeObserver: ResizeObserver;
   private intersectionObserver: IntersectionObserver;
-  private clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
-  /** Writes depth only — used to resolve a fading organ to one surface. */
-  private depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true });
+  private clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), CLIP_OPEN);
+  /**
+   * Writes depth only — used to resolve a fading organ to one surface.
+   * Double-sided so that a cut organ still lays down depth for the interior
+   * surfaces its clipped-away front faces would otherwise have covered.
+   */
+  private depthMaterial = new THREE.MeshBasicMaterial({
+    colorWrite: false,
+    depthWrite: true,
+    depthTest: true,
+    side: THREE.DoubleSide,
+  });
   private crossSection = false;
   private isolated = false;
+  private wireframe = false;
+
+  /** Y of the contact shadow plane, re-derived from each organ's footprint. */
+  private shadowY = -2.1;
+  /** Facing fade of the shadow, 0 once the camera drops to its plane. */
+  private shadowFade = 1;
+  /** Studio dressing level: 1 normally, near-0 while Isolate is on. */
+  private dressing = { value: 1 };
 
   private width = 1;
   private height = 1;
@@ -157,32 +181,29 @@ export class AnatomyViewer {
     const warm = new THREE.PointLight(0xff8d70, 0.72, 11, 2);
     warm.position.set(-3, -1.4, 3.5);
     this.scene.add(warm);
-    const glow = new THREE.PointLight(0xee7c6a, 0.5, 8, 2);
-    glow.name = "organ-glow";
-    glow.position.set(2.8, 0.4, 2.8);
-    this.scene.add(glow);
+    this.glow = new THREE.PointLight(0xee7c6a, 0.5, 8, 2);
+    this.glow.name = "organ-glow";
+    this.glow.position.set(2.8, 0.4, 2.8);
+    this.scene.add(this.glow);
 
     this.scene.environment = this.buildEnvironmentMap();
 
-    this.plinth = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.3, 2.48, 0.34, 56),
-      new THREE.MeshStandardMaterial({ color: 0xead7c1, roughness: 0.78, metalness: 0 }),
-    );
-    this.plinth.position.y = PLINTH_Y;
-    this.scene.add(this.plinth);
-
+    // The specimen floats: a solid plinth used to sit here, and it walled off
+    // the underside of every organ from a full 360° orbit. What is left is a
+    // soft shadow disc that grounds the organ from ordinary viewing angles and
+    // fades out before the camera can pass through it.
     this.contactShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(4.2, 4.2),
       new THREE.MeshBasicMaterial({
         map: contactShadowTexture(),
         transparent: true,
         depthWrite: false,
-        opacity: 0.62,
+        opacity: SHADOW_OPACITY,
         toneMapped: false,
       }),
     );
     this.contactShadow.rotation.x = -Math.PI / 2;
-    this.contactShadow.position.y = PLINTH_TOP + 0.005;
+    this.contactShadow.position.y = this.shadowY;
     this.contactShadow.renderOrder = 1;
     this.scene.add(this.contactShadow);
 
@@ -194,12 +215,11 @@ export class AnatomyViewer {
     }
     const particleGeometry = new THREE.BufferGeometry();
     particleGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    this.scene.add(
-      new THREE.Points(
-        particleGeometry,
-        new THREE.PointsMaterial({ color: 0xe7a18e, size: 0.013, transparent: true, opacity: 0.16 }),
-      ),
+    this.particles = new THREE.Points(
+      particleGeometry,
+      new THREE.PointsMaterial({ color: 0xe7a18e, size: 0.013, transparent: true, opacity: 0.16 }),
     );
+    this.scene.add(this.particles);
   }
 
   /** A tiny warm-to-cool gradient probe: better material response than a bare
@@ -283,13 +303,18 @@ export class AnatomyViewer {
     this.scene.add(organ.pivot);
     organ.pivot.updateWorldMatrix(true, true);
 
+    // Measured before the dots are parented in, so their billboards cannot
+    // inflate the box the shadow is placed against.
+    this.anchorContactShadow(organ);
+
     // Anchor the dots while the organ is still invisible, then play the intro.
     this.hotspots.attach(organ.pivot, hotspots, organ.meshes);
     this.hotspots.setPixelSize(DOT_PIXELS, this.height, CAMERA_FOV);
+    // Tools are viewer state, not organ state — carry them onto the new organ.
     if (this.crossSection) this.applyClipping(true);
+    if (this.wireframe) this.applyWireframe();
 
-    const glow = this.scene.getObjectByName("organ-glow") as THREE.PointLight | undefined;
-    glow?.color.set(accent);
+    this.glow.color.set(accent);
 
     organ.pivot.scale.setScalar(0.58);
     organ.pivot.position.z = -1.3;
@@ -303,6 +328,43 @@ export class AnatomyViewer {
       .to(organ.pivot.scale, { x: 1, y: 1, z: 1, duration: 0.9, ease: "back.out(1.25)" }, 0)
       .to(organ.pivot.position, { z: 0, duration: 0.85, ease: "power3.out" }, 0)
       .to(this.camera.position, { z: 8.2, duration: 0.9, ease: "power2.out" }, 0.08);
+  }
+
+  /**
+   * Drops the shadow just under the specimen. Organs are normalised into a
+   * FIT_SIZE cube by their longest axis, so a flat organ like the skin sits far
+   * shallower than the eyeball — a fixed height would leave its shadow adrift.
+   * Measured at full scale, before the intro animation shrinks the pivot.
+   */
+  private anchorContactShadow(organ: LoadedOrgan) {
+    const bounds = new THREE.Box3().setFromObject(organ.pivot);
+    if (bounds.isEmpty()) return;
+    this.shadowY = bounds.min.y - SHADOW_DROP;
+    this.contactShadow.position.y = this.shadowY;
+    this.dirty = true;
+  }
+
+  /**
+   * Fades the shadow out as the camera drops towards its plane. Without this,
+   * orbiting under the organ — the whole point of removing the plinth — would
+   * put a dark disc between the viewer and the specimen.
+   */
+  private updateContactShadow() {
+    const fade = THREE.MathUtils.smoothstep(this.camera.position.y - this.shadowY, 0.25, 1.7);
+    if (Math.abs(fade - this.shadowFade) < 0.002) return false;
+    this.shadowFade = fade;
+    this.applyDressing();
+    return true;
+  }
+
+  /** Applies the Isolate level (and the shadow's facing fade) to everything in
+   *  the scene that is staging rather than specimen. */
+  private applyDressing() {
+    const shadow = this.contactShadow.material as THREE.MeshBasicMaterial;
+    shadow.opacity = SHADOW_OPACITY * this.shadowFade * this.dressing.value;
+    this.contactShadow.visible = shadow.opacity > 0.004;
+    (this.particles.material as THREE.PointsMaterial).opacity = 0.16 * this.dressing.value;
+    this.glow.intensity = 0.5 * this.dressing.value;
   }
 
   private materials(organ: LoadedOrgan) {
@@ -387,6 +449,7 @@ export class AnatomyViewer {
 
     this.applyAutoRotate(now);
     if (this.controls.update(delta)) this.dirty = true;
+    if (this.updateContactShadow()) this.dirty = true;
     if (this.assets.hasAnimation) {
       this.assets.update(delta);
       this.dirty = true;
@@ -413,7 +476,11 @@ export class AnatomyViewer {
   }
 
   private applyAutoRotate(now: number) {
-    this.controls.autoRotate = this.autoRotateWanted && !this.selectedId && now >= this.interactionUntil;
+    // The clipping plane is fixed in world space while the pivot spins, so
+    // leaving auto-rotate on during a cut would carry the opened face away from
+    // the viewer a second after it appears.
+    this.controls.autoRotate =
+      this.autoRotateWanted && !this.selectedId && !this.crossSection && now >= this.interactionUntil;
   }
 
   private onVisibilityChange = () => {
@@ -533,8 +600,13 @@ export class AnatomyViewer {
     this.dirty = true;
   }
 
+  /** Returns the viewer to its home framing *and* clears every tool, so the
+   *  toolbar can never disagree with what is on screen. */
   reset() {
     this.select(null);
+    this.setIsolate(false);
+    this.setCrossSection(false);
+    this.setWireframe(false);
     this.tween(this.camera.position, { ...HOME_CAMERA, duration: 0.8, ease: "power3.out" });
     this.tween(this.controls.target, { ...HOME_TARGET, duration: 0.8, ease: "power3.out" });
     if (this.organ) this.tween(this.organ.pivot.rotation, { x: 0.05, y: -0.28, z: 0, duration: 0.8, ease: "power3.out" });
@@ -549,52 +621,111 @@ export class AnatomyViewer {
   }
 
   toggleIsolate() {
-    this.isolated = !this.isolated;
-    const plinth = this.plinth.material as THREE.MeshStandardMaterial;
-    plinth.transparent = true;
-    this.tween(plinth, { opacity: this.isolated ? 0.15 : 1, duration: 0.45 });
-    this.tween(this.contactShadow.material, { opacity: this.isolated ? 0.08 : 0.55, duration: 0.45 });
+    return this.setIsolate(!this.isolated);
+  }
+
+  /** Isolate strips the staging — shadow, drifting particles, accent glow —
+   *  down to almost nothing, leaving the specimen alone in the frame. */
+  setIsolate(enabled: boolean) {
+    if (this.isolated === enabled) return this.isolated;
+    this.isolated = enabled;
+    gsap.killTweensOf(this.dressing);
+    this.busy(0.5);
+    gsap.to(this.dressing, {
+      value: enabled ? ISOLATED_DRESSING : 1,
+      duration: 0.45,
+      ease: "power2.out",
+      onUpdate: () => {
+        this.applyDressing();
+        this.dirty = true;
+      },
+    });
     return this.isolated;
   }
 
   toggleCrossSection() {
-    this.crossSection = !this.crossSection;
-    this.applyClipping(this.crossSection);
-    gsap.fromTo(
-      this.clipPlane,
-      { constant: -1.8 },
-      {
-        constant: this.crossSection ? 0 : -1.8,
-        duration: 0.85,
-        ease: "power2.inOut",
-        onUpdate: () => (this.dirty = true),
+    return this.setCrossSection(!this.crossSection);
+  }
+
+  /**
+   * Sweeps a clipping plane through the specimen to open it up. CLIP_OPEN
+   * leaves the organ whole and 0 takes off exactly half. Enabling starts from
+   * whole and wipes in; disabling wipes back out and only then drops the
+   * planes, so the organ never snaps back into place.
+   */
+  setCrossSection(enabled: boolean) {
+    if (this.crossSection === enabled) return this.crossSection;
+    this.crossSection = enabled;
+    gsap.killTweensOf(this.clipPlane);
+    if (enabled) {
+      this.aimClipPlane();
+      this.clipPlane.constant = CLIP_OPEN;
+      this.applyClipping(true);
+    }
+    gsap.to(this.clipPlane, {
+      constant: enabled ? 0 : CLIP_OPEN,
+      duration: 0.85,
+      ease: "power2.inOut",
+      onUpdate: () => (this.dirty = true),
+      onComplete: () => {
+        if (!this.crossSection) this.applyClipping(false);
+        this.dirty = true;
       },
-    );
+    });
     this.busy(0.95);
     return this.crossSection;
   }
 
+  /**
+   * Points the cutting plane away from the camera, so the half that comes off
+   * is always the half between the viewer and the specimen. A plane fixed in
+   * world space would, from half of all orbit positions, take away the side you
+   * cannot see — the tool would look like it had done nothing at all. Aimed
+   * once on activation and then left alone, so orbiting explores a stable cut
+   * rather than dragging it around.
+   */
+  private aimClipPlane() {
+    const direction = new THREE.Vector3().subVectors(this.controls.target, this.camera.position);
+    direction.y = 0;
+    if (direction.lengthSq() < 1e-6) direction.set(0, 0, -1);
+    this.clipPlane.normal.copy(direction.normalize());
+  }
+
+  /**
+   * The organs are front-face-only shells, which a cut would otherwise reveal
+   * as a hole straight through to the background. Rendering both sides while
+   * clipped is what actually exposes the chambers, lobes, and inner walls.
+   */
   private applyClipping(enabled: boolean) {
     if (!this.organ) return;
     const planes = enabled ? [this.clipPlane] : null;
-    [...this.materials(this.organ), this.depthMaterial].forEach((material) => {
+    this.materials(this.organ).forEach((material) => {
       material.clippingPlanes = planes;
+      material.side = enabled ? THREE.DoubleSide : THREE.FrontSide;
       material.needsUpdate = true;
     });
+    this.depthMaterial.clippingPlanes = planes;
+    this.depthMaterial.needsUpdate = true;
     this.dirty = true;
   }
 
-  toggleLayers() {
-    if (!this.organ) return false;
-    let enabled = false;
+  toggleWireframe() {
+    return this.setWireframe(!this.wireframe);
+  }
+
+  setWireframe(enabled: boolean) {
+    if (this.wireframe === enabled) return this.wireframe;
+    this.wireframe = enabled;
+    this.applyWireframe();
+    return this.wireframe;
+  }
+
+  private applyWireframe() {
+    if (!this.organ) return;
     this.materials(this.organ).forEach((material) => {
-      if (material instanceof THREE.MeshStandardMaterial) {
-        material.wireframe = !material.wireframe;
-        enabled = material.wireframe;
-      }
+      if (material instanceof THREE.MeshStandardMaterial) material.wireframe = this.wireframe;
     });
     this.dirty = true;
-    return enabled;
   }
 
   dispose() {
@@ -602,6 +733,8 @@ export class AnatomyViewer {
     this.loadRequest += 1;
     cancelAnimationFrame(this.frame);
     gsap.killTweensOf(this.camera.position);
+    gsap.killTweensOf(this.clipPlane);
+    gsap.killTweensOf(this.dressing);
     this.controls.removeEventListener("start", this.onControlStart);
     this.controls.dispose();
     this.resizeObserver.disconnect();
@@ -619,7 +752,12 @@ export class AnatomyViewer {
     this.depthMaterial.dispose();
     this.assets.dispose();
     this.scene.environment?.dispose();
-    (this.contactShadow.material as THREE.MeshBasicMaterial).map?.dispose();
+    const shadowMaterial = this.contactShadow.material as THREE.MeshBasicMaterial;
+    shadowMaterial.map?.dispose();
+    shadowMaterial.dispose();
+    this.contactShadow.geometry.dispose();
+    this.particles.geometry.dispose();
+    (this.particles.material as THREE.PointsMaterial).dispose();
     this.renderer.dispose();
     canvas.remove();
   }

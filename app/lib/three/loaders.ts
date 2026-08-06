@@ -165,6 +165,9 @@ export class AnatomyAssetManager {
         material.depthWrite = true;
         material.clippingPlanes = null;
         material.clipShadows = false;
+        // Cross-section flips these shells to DoubleSide to expose their
+        // interior; a cached organ has to come back single-sided.
+        material.side = THREE.FrontSide;
         if (material instanceof THREE.MeshStandardMaterial) material.wireframe = false;
         material.needsUpdate = true;
       });
