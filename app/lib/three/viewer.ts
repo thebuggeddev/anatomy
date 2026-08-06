@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import gsap from "gsap";
 import type { Hotspot } from "../anatomy-data";
-import { AnatomyAssetManager, type LoadedOrgan } from "./loaders";
+import { AnatomyAssetManager, FIT_SIZE, type LoadedOrgan } from "./loaders";
 import { HotspotLayer } from "./hotspots";
 
 type ViewerCallbacks = {
@@ -10,12 +10,30 @@ type ViewerCallbacks = {
   onSelect: (hotspot: Hotspot | null) => void;
 };
 
+/** Which way the cutting plane faces, in the organ's own space. */
+export type SectionAxis = "sagittal" | "coronal" | "axial" | "free";
+
 const DOT_PIXELS = 34;
 const CAMERA_FOV = 34;
 const DEPTH_PREPASS = "depth-prepass";
-/** Clip constant at which nothing is cut away — past the fitted half-diagonal,
- *  so the organ stays whole whichever way the cutting plane happens to face. */
-const CLIP_OPEN = 3.2;
+/**
+ * Anatomical planes, as normals in organ space. Each points along the
+ * direction the discarded half lies in, so the default cut opens towards a
+ * viewer at the home camera rather than presenting its intact back.
+ */
+const SECTION_NORMALS: Record<Exclude<SectionAxis, "free">, [number, number, number]> = {
+  sagittal: [-1, 0, 0],
+  coronal: [0, 0, -1],
+  axial: [0, -1, 0],
+};
+/** Depth at which the specimen is still whole — one end of the slider. */
+const SECTION_OPEN = -1;
+/**
+ * How much of the specimen's half-extent the slider actually spans. Held under
+ * 1 so the ends of the travel still leave anatomy on screen instead of an empty
+ * frame that reads as a broken tool.
+ */
+const SECTION_TRAVEL = 0.92;
 /** Gap between the underside of the specimen and its contact shadow. */
 const SHADOW_DROP = 0.16;
 const SHADOW_OPACITY = 0.62;
@@ -44,7 +62,24 @@ export class AnatomyViewer {
   private clock = new THREE.Clock();
   private resizeObserver: ResizeObserver;
   private intersectionObserver: IntersectionObserver;
-  private clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), CLIP_OPEN);
+  /**
+   * The cut, held in the organ's own space — which is what makes "sagittal"
+   * mean sagittal. `clipPlane` is this plane pushed out to world space, because
+   * that is the only space three.js will clip in.
+   */
+  private localPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  private clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  private sectionAxis: SectionAxis = "free";
+  /** Where the user has parked the plane, -1 (whole) to 1 (fully cut away). */
+  private sectionDepth = 0;
+  private sectionFlip = false;
+  /** What is actually on screen — sweeps to `sectionDepth` when the tool opens. */
+  private sweep = { depth: SECTION_OPEN };
+  /** Camera direction captured in organ space when "free" is chosen. */
+  private freeNormal = new THREE.Vector3(0, 0, -1);
+  private readonly boundsCenter = new THREE.Vector3();
+  private readonly boundsHalf = new THREE.Vector3();
+  private readonly planeNormal = new THREE.Vector3();
   /**
    * Writes depth only — used to resolve a fading organ to one surface.
    * Double-sided so that a cut organ still lays down depth for the interior
@@ -311,7 +346,11 @@ export class AnatomyViewer {
     this.hotspots.attach(organ.pivot, hotspots, organ.meshes);
     this.hotspots.setPixelSize(DOT_PIXELS, this.height, CAMERA_FOV);
     // Tools are viewer state, not organ state — carry them onto the new organ.
-    if (this.crossSection) this.applyClipping(true);
+    // The plane is re-derived because travel is measured per organ.
+    if (this.crossSection) {
+      this.updateSectionPlane();
+      this.applyClipping(true);
+    }
     if (this.wireframe) this.applyWireframe();
 
     this.glow.color.set(accent);
@@ -450,6 +489,9 @@ export class AnatomyViewer {
     this.applyAutoRotate(now);
     if (this.controls.update(delta)) this.dirty = true;
     if (this.updateContactShadow()) this.dirty = true;
+    // The pivot moves under the intro and reset tweens, and the cut is anchored
+    // to the organ rather than the world, so the world plane is re-derived.
+    if (this.crossSection) this.syncWorldPlane();
     if (this.assets.hasAnimation) {
       this.assets.update(delta);
       this.dirty = true;
@@ -457,7 +499,8 @@ export class AnatomyViewer {
     if (this.hoverProbe) this.resolveHover();
     if (!this.dirty && now >= this.busyUntil) return;
 
-    if (!this.hotspots.update(this.camera, delta, this.selectedId, this.hoveredId)) this.dirty = true;
+    const clip = this.crossSection ? this.localPlane : null;
+    if (!this.hotspots.update(this.camera, delta, this.selectedId, this.hoveredId, clip)) this.dirty = true;
     else this.dirty = false;
     if (now < this.busyUntil) this.dirty = true;
 
@@ -476,11 +519,10 @@ export class AnatomyViewer {
   }
 
   private applyAutoRotate(now: number) {
-    // The clipping plane is fixed in world space while the pivot spins, so
-    // leaving auto-rotate on during a cut would carry the opened face away from
-    // the viewer a second after it appears.
-    this.controls.autoRotate =
-      this.autoRotateWanted && !this.selectedId && !this.crossSection && now >= this.interactionUntil;
+    // Opening a cut turns rotation off through the normal control rather than
+    // overriding it here, so the toggle never claims to be on while nothing
+    // moves — and someone who does want to turn a sectioned specimen can.
+    this.controls.autoRotate = this.autoRotateWanted && !this.selectedId && now >= this.interactionUntil;
   }
 
   private onVisibilityChange = () => {
@@ -607,6 +649,9 @@ export class AnatomyViewer {
     this.setIsolate(false);
     this.setCrossSection(false);
     this.setWireframe(false);
+    this.sectionAxis = "free";
+    this.sectionDepth = 0;
+    this.sectionFlip = false;
     this.tween(this.camera.position, { ...HOME_CAMERA, duration: 0.8, ease: "power3.out" });
     this.tween(this.controls.target, { ...HOME_TARGET, duration: 0.8, ease: "power3.out" });
     if (this.organ) this.tween(this.organ.pivot.rotation, { x: 0.05, y: -0.28, z: 0, duration: 0.8, ease: "power3.out" });
@@ -648,25 +693,25 @@ export class AnatomyViewer {
   }
 
   /**
-   * Sweeps a clipping plane through the specimen to open it up. CLIP_OPEN
-   * leaves the organ whole and 0 takes off exactly half. Enabling starts from
-   * whole and wipes in; disabling wipes back out and only then drops the
-   * planes, so the organ never snaps back into place.
+   * Sweeps the cutting plane through the specimen. Enabling starts from whole
+   * and wipes in to wherever the depth control is parked; disabling wipes back
+   * out and only then drops the planes, so the organ never snaps back together.
    */
   setCrossSection(enabled: boolean) {
     if (this.crossSection === enabled) return this.crossSection;
     this.crossSection = enabled;
-    gsap.killTweensOf(this.clipPlane);
+    gsap.killTweensOf(this.sweep);
     if (enabled) {
-      this.aimClipPlane();
-      this.clipPlane.constant = CLIP_OPEN;
+      if (this.sectionAxis === "free") this.captureFreeNormal();
+      this.sweep.depth = SECTION_OPEN;
+      this.updateSectionPlane();
       this.applyClipping(true);
     }
-    gsap.to(this.clipPlane, {
-      constant: enabled ? 0 : CLIP_OPEN,
+    gsap.to(this.sweep, {
+      depth: enabled ? this.sectionDepth : SECTION_OPEN,
       duration: 0.85,
       ease: "power2.inOut",
-      onUpdate: () => (this.dirty = true),
+      onUpdate: () => this.updateSectionPlane(),
       onComplete: () => {
         if (!this.crossSection) this.applyClipping(false);
         this.dirty = true;
@@ -676,19 +721,91 @@ export class AnatomyViewer {
     return this.crossSection;
   }
 
+  /** Sagittal, coronal, axial — or a plane square to how you are looking now. */
+  setSectionAxis(axis: SectionAxis) {
+    if (this.sectionAxis === axis && axis !== "free") return;
+    this.sectionAxis = axis;
+    if (axis === "free") this.captureFreeNormal();
+    this.updateSectionPlane();
+    this.busy(0.2);
+  }
+
+  /** -1 leaves the specimen whole, 0 halves it, 1 takes almost all of it. */
+  setSectionDepth(depth: number) {
+    this.sectionDepth = THREE.MathUtils.clamp(depth, -1, 1);
+    if (!this.crossSection) return;
+    // Direct, not tweened: a slider that lags behind the thumb feels broken.
+    gsap.killTweensOf(this.sweep);
+    this.sweep.depth = this.sectionDepth;
+    this.updateSectionPlane();
+  }
+
+  /** Swaps which half is discarded, so both faces are reachable without orbiting. */
+  toggleSectionFlip() {
+    this.sectionFlip = !this.sectionFlip;
+    this.updateSectionPlane();
+    this.busy(0.2);
+    return this.sectionFlip;
+  }
+
+  private sectionNormal() {
+    if (this.sectionAxis === "free") this.planeNormal.copy(this.freeNormal);
+    else this.planeNormal.fromArray(SECTION_NORMALS[this.sectionAxis]);
+    return this.sectionFlip ? this.planeNormal.negate() : this.planeNormal;
+  }
+
   /**
-   * Points the cutting plane away from the camera, so the half that comes off
-   * is always the half between the viewer and the specimen. A plane fixed in
-   * world space would, from half of all orbit positions, take away the side you
-   * cannot see — the tool would look like it had done nothing at all. Aimed
-   * once on activation and then left alone, so orbiting explores a stable cut
-   * rather than dragging it around.
+   * Rebuilds the organ-space plane from the current axis, flip and sweep, then
+   * pushes it out to world space. Travel is measured against this organ's own
+   * box projected onto the plane normal, so the same slider position means
+   * "halfway through" whether the specimen is an eyeball or a set of lungs —
+   * and every position lands inside the specimen rather than sailing past it.
    */
-  private aimClipPlane() {
+  private updateSectionPlane() {
+    const normal = this.sectionNormal();
+    const bounds = this.organ?.bounds;
+    let mid = 0;
+    let radius = FIT_SIZE / 2;
+    if (bounds && !bounds.isEmpty()) {
+      bounds.getCenter(this.boundsCenter);
+      bounds.getSize(this.boundsHalf).multiplyScalar(0.5);
+      mid = normal.dot(this.boundsCenter);
+      radius =
+        Math.abs(normal.x) * this.boundsHalf.x +
+        Math.abs(normal.y) * this.boundsHalf.y +
+        Math.abs(normal.z) * this.boundsHalf.z;
+    }
+    this.localPlane.normal.copy(normal);
+    this.localPlane.constant = -(mid + this.sweep.depth * radius * SECTION_TRAVEL);
+    this.syncWorldPlane();
+    this.dirty = true;
+  }
+
+  /** three.js clips in world space, so the organ-space plane is carried through
+   *  the pivot each frame — the cut then rides with the specimen. */
+  private syncWorldPlane() {
+    const pivot = this.organ?.pivot;
+    if (!pivot) {
+      this.clipPlane.copy(this.localPlane);
+      return;
+    }
+    pivot.updateWorldMatrix(true, false);
+    this.clipPlane.copy(this.localPlane).applyMatrix4(pivot.matrixWorld);
+  }
+
+  /** Snapshots the current view direction into organ space, so a "free" cut
+   *  opens towards the viewer and then stays put while they orbit around it. */
+  private captureFreeNormal() {
     const direction = new THREE.Vector3().subVectors(this.controls.target, this.camera.position);
     direction.y = 0;
     if (direction.lengthSq() < 1e-6) direction.set(0, 0, -1);
-    this.clipPlane.normal.copy(direction.normalize());
+    direction.normalize();
+    const pivot = this.organ?.pivot;
+    if (pivot) {
+      pivot.updateWorldMatrix(true, false);
+      direction.applyMatrix3(new THREE.Matrix3().setFromMatrix4(pivot.matrixWorld).invert()).normalize();
+    }
+    this.freeNormal.copy(direction);
   }
 
   /**
@@ -733,7 +850,7 @@ export class AnatomyViewer {
     this.loadRequest += 1;
     cancelAnimationFrame(this.frame);
     gsap.killTweensOf(this.camera.position);
-    gsap.killTweensOf(this.clipPlane);
+    gsap.killTweensOf(this.sweep);
     gsap.killTweensOf(this.dressing);
     this.controls.removeEventListener("start", this.onControlStart);
     this.controls.dispose();

@@ -13,7 +13,10 @@ import {
   X,
 } from "lucide-react";
 import type { Hotspot, Organ } from "../lib/anatomy-data";
-import type { AnatomyViewer } from "../lib/three/viewer";
+import type { AnatomyViewer, SectionAxis } from "../lib/three/viewer";
+import { SectionControls } from "./SectionControls";
+
+const SECTION_DEFAULTS = { axis: "free" as SectionAxis, depth: 0, flipped: false };
 
 type Props = {
   organ: Organ;
@@ -35,6 +38,7 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
   // The three viewer tools are independent toggles, so a single "active tool"
   // could only ever describe one of them while the other two stayed on unseen.
   const [active, setActive] = useState({ isolate: false, section: false, wireframe: false });
+  const [section, setSection] = useState(SECTION_DEFAULTS);
 
   // A typical organ is ready well inside a second — flashing a loading panel for
   // that reads as jank. It only appears if the fetch is genuinely slow; the flag
@@ -104,7 +108,14 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
     if (tool === "rotate") onAutoRotate(!autoRotate);
     if (tool === "zoom") viewer.zoom(-1);
     if (tool === "isolate") setActive((state) => ({ ...state, isolate: viewer.toggleIsolate() }));
-    if (tool === "section") setActive((state) => ({ ...state, section: viewer.toggleCrossSection() }));
+    if (tool === "section") {
+      const on = viewer.toggleCrossSection();
+      setActive((state) => ({ ...state, section: on }));
+      // A specimen that keeps turning is no use while you are reading its cut
+      // face — but this goes through the normal control, so it can be turned
+      // straight back on rather than being locked out.
+      if (on && autoRotate) onAutoRotate(false);
+    }
     if (tool === "wireframe") setActive((state) => ({ ...state, wireframe: viewer.toggleWireframe() }));
     if (tool === "compare") onCompare();
     if (tool === "reset") {
@@ -112,7 +123,23 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
       // the buttons honest.
       viewer.reset();
       setActive({ isolate: false, section: false, wireframe: false });
+      setSection(SECTION_DEFAULTS);
     }
+  };
+
+  const handleAxis = (axis: SectionAxis) => {
+    viewerRef.current?.setSectionAxis(axis);
+    setSection((state) => ({ ...state, axis }));
+  };
+
+  const handleDepth = (depth: number) => {
+    viewerRef.current?.setSectionDepth(depth);
+    setSection((state) => ({ ...state, depth }));
+  };
+
+  const handleFlip = () => {
+    const flipped = viewerRef.current?.toggleSectionFlip() ?? false;
+    setSection((state) => ({ ...state, flipped }));
   };
 
   const tools = [
@@ -152,6 +179,17 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
           </button>
         ))}
       </div>
+
+      {active.section && (
+        <SectionControls
+          axis={section.axis}
+          depth={section.depth}
+          flipped={section.flipped}
+          onAxis={handleAxis}
+          onDepth={handleDepth}
+          onFlip={handleFlip}
+        />
+      )}
 
       <aside className="tip-note" aria-label="Viewer instructions">
         <span><Sparkles size={15} /> Tip</span>
