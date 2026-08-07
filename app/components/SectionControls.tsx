@@ -16,12 +16,14 @@ type Props = {
   axis: SectionAxis;
   depth: number;
   flipped: boolean;
+  showPlane: boolean;
   onAxis: (axis: SectionAxis) => void;
   onDepth: (depth: number) => void;
   onFlip: () => void;
+  onShowPlane: (shown: boolean) => void;
 };
 
-export function SectionControls({ axis, depth, flipped, onAxis, onDepth, onFlip }: Props) {
+export function SectionControls({ axis, depth, flipped, showPlane, onAxis, onDepth, onFlip, onShowPlane }: Props) {
   const active = AXES.find((item) => item.id === axis) ?? AXES[3];
   return (
     <div className="section-controls" role="group" aria-label="Cross-section plane">
@@ -65,6 +67,15 @@ export function SectionControls({ axis, depth, flipped, onAxis, onDepth, onFlip 
       >
         <FlipHorizontal2 size={15} />
       </button>
+
+      <label className="section-plane" title="Draw the cutting plane in the scene">
+        <input
+          type="checkbox"
+          checked={showPlane}
+          onChange={(event) => onShowPlane(event.target.checked)}
+        />
+        <span>Plane</span>
+      </label>
 
       <em aria-live="polite">{active.hint}</em>
     </div>

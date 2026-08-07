@@ -77,6 +77,21 @@ export class AnatomyViewer {
   private sweep = { depth: SECTION_OPEN };
   /** Camera direction captured in organ space when "free" is chosen. */
   private freeNormal = new THREE.Vector3(0, 0, -1);
+  /**
+   * A ghost of the cutting plane — a tinted pane with an outlined rim — so the
+   * cut reads as a tool with an orientation rather than a mystery bite. Held in
+   * organ space via `helperPose` and pushed to world alongside the clip plane.
+   */
+  private sectionHelper!: THREE.Group;
+  private sectionHelperFill!: THREE.MeshBasicMaterial;
+  private sectionHelperRim!: THREE.LineBasicMaterial;
+  /** Whether the user wants the plane drawn while the tool is open. */
+  private sectionPlaneShown = true;
+  private readonly helperPose = new THREE.Matrix4();
+  private readonly helperPosition = new THREE.Vector3();
+  private readonly helperQuaternion = new THREE.Quaternion();
+  private readonly helperScale = new THREE.Vector3();
+  private static readonly PLANE_FORWARD = new THREE.Vector3(0, 0, 1);
   private readonly boundsCenter = new THREE.Vector3();
   private readonly boundsHalf = new THREE.Vector3();
   private readonly planeNormal = new THREE.Vector3();
@@ -173,6 +188,7 @@ export class AnatomyViewer {
 
     this.assets = new AnatomyAssetManager(this.renderer);
     this.buildEnvironment();
+    this.buildSectionHelper();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -288,6 +304,38 @@ export class AnatomyViewer {
     return environment;
   }
 
+  /**
+   * A unit quad, posed and scaled per organ by `helperPose`. The fill is nearly
+   * transparent so the anatomy behind it stays legible; the rim carries the
+   * orientation. Neither material clips, so the pane spans the whole cut even
+   * where the specimen has been carved away.
+   */
+  private buildSectionHelper() {
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    this.sectionHelperFill = new THREE.MeshBasicMaterial({
+      color: 0xee7c6a,
+      transparent: true,
+      opacity: 0.12,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    this.sectionHelperRim = new THREE.LineBasicMaterial({
+      color: 0xee7c6a,
+      transparent: true,
+      opacity: 0.55,
+      toneMapped: false,
+    });
+    this.sectionHelper = new THREE.Group();
+    this.sectionHelper.add(new THREE.Mesh(geometry, this.sectionHelperFill));
+    this.sectionHelper.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), this.sectionHelperRim));
+    // Posed straight from the organ's world matrix — local maths stays local.
+    this.sectionHelper.matrixAutoUpdate = false;
+    this.sectionHelper.visible = false;
+    this.sectionHelper.renderOrder = 2;
+    this.scene.add(this.sectionHelper);
+  }
+
   // ---------------------------------------------------------------- organs
 
   prefetch(url: string) {
@@ -316,6 +364,8 @@ export class AnatomyViewer {
       });
       this.assets.release(outgoing);
       this.organ = null;
+      // Nothing left to cut — the pane comes back with the next organ's clip.
+      this.sectionHelper.visible = false;
       this.dirty = true;
     }
 
@@ -354,6 +404,8 @@ export class AnatomyViewer {
     if (this.wireframe) this.applyWireframe();
 
     this.glow.color.set(accent);
+    this.sectionHelperFill.color.set(accent);
+    this.sectionHelperRim.color.set(accent);
 
     organ.pivot.scale.setScalar(0.58);
     organ.pivot.position.z = -1.3;
@@ -652,6 +704,7 @@ export class AnatomyViewer {
     this.sectionAxis = "free";
     this.sectionDepth = 0;
     this.sectionFlip = false;
+    this.sectionPlaneShown = true;
     this.tween(this.camera.position, { ...HOME_CAMERA, duration: 0.8, ease: "power3.out" });
     this.tween(this.controls.target, { ...HOME_TARGET, duration: 0.8, ease: "power3.out" });
     if (this.organ) this.tween(this.organ.pivot.rotation, { x: 0.05, y: -0.28, z: 0, duration: 0.8, ease: "power3.out" });
@@ -740,6 +793,14 @@ export class AnatomyViewer {
     this.updateSectionPlane();
   }
 
+  /** Shows or hides the ghost of the cutting plane itself. */
+  setSectionPlaneVisible(shown: boolean) {
+    this.sectionPlaneShown = shown;
+    this.sectionHelper.visible = shown && this.crossSection && !!this.organ;
+    this.dirty = true;
+    return this.sectionPlaneShown;
+  }
+
   /** Swaps which half is discarded, so both faces are reachable without orbiting. */
   toggleSectionFlip() {
     this.sectionFlip = !this.sectionFlip;
@@ -774,9 +835,21 @@ export class AnatomyViewer {
         Math.abs(normal.x) * this.boundsHalf.x +
         Math.abs(normal.y) * this.boundsHalf.y +
         Math.abs(normal.z) * this.boundsHalf.z;
+    } else {
+      this.boundsCenter.set(0, 0, 0);
+      this.boundsHalf.setScalar(FIT_SIZE / 2);
     }
     this.localPlane.normal.copy(normal);
     this.localPlane.constant = -(mid + this.sweep.depth * radius * SECTION_TRAVEL);
+
+    // The ghost pane rides the same plane: centred over the specimen, facing
+    // the normal, wide enough to cover the largest cut this box can produce.
+    const travel = this.sweep.depth * radius * SECTION_TRAVEL;
+    this.helperPosition.copy(this.boundsCenter).addScaledVector(normal, travel);
+    this.helperQuaternion.setFromUnitVectors(AnatomyViewer.PLANE_FORWARD, normal);
+    this.helperScale.setScalar(this.boundsHalf.length() * 2 * 1.08);
+    this.helperPose.compose(this.helperPosition, this.helperQuaternion, this.helperScale);
+
     this.syncWorldPlane();
     this.dirty = true;
   }
@@ -787,10 +860,16 @@ export class AnatomyViewer {
     const pivot = this.organ?.pivot;
     if (!pivot) {
       this.clipPlane.copy(this.localPlane);
+      this.sectionHelper.matrix.copy(this.helperPose);
+      this.sectionHelper.matrixWorldNeedsUpdate = true;
       return;
     }
     pivot.updateWorldMatrix(true, false);
     this.clipPlane.copy(this.localPlane).applyMatrix4(pivot.matrixWorld);
+    // The pane inherits the pivot's whole transform, so it scales and settles
+    // with the intro animation just like the specimen it cuts.
+    this.sectionHelper.matrix.multiplyMatrices(pivot.matrixWorld, this.helperPose);
+    this.sectionHelper.matrixWorldNeedsUpdate = true;
   }
 
   /** Snapshots the current view direction into organ space, so a "free" cut
@@ -815,6 +894,10 @@ export class AnatomyViewer {
    */
   private applyClipping(enabled: boolean) {
     if (!this.organ) return;
+    // The pane lives and dies with the actual clip, not the toggle's state —
+    // so it stays on screen while the disable sweep carries it out of the
+    // specimen, and vanishes only once the cut itself is gone.
+    this.sectionHelper.visible = enabled && this.sectionPlaneShown;
     const planes = enabled ? [this.clipPlane] : null;
     this.materials(this.organ).forEach((material) => {
       material.clippingPlanes = planes;
@@ -867,6 +950,11 @@ export class AnatomyViewer {
 
     this.hotspots.dispose();
     this.depthMaterial.dispose();
+    this.sectionHelper.children.forEach((child) => {
+      if (child instanceof THREE.Mesh || child instanceof THREE.LineSegments) child.geometry.dispose();
+    });
+    this.sectionHelperFill.dispose();
+    this.sectionHelperRim.dispose();
     this.assets.dispose();
     this.scene.environment?.dispose();
     const shadowMaterial = this.contactShadow.material as THREE.MeshBasicMaterial;

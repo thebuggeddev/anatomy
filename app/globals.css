@@ -298,6 +298,9 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
   cursor: pointer; color: var(--muted);
 }
 .section-flip.active { color: var(--coral); border-color: color-mix(in srgb, var(--coral), transparent 60%); background: rgba(238,124,106,.09); }
+.section-plane { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.section-plane input { width: 14px; height: 14px; margin: 0; accent-color: var(--coral); cursor: pointer; }
+.section-plane span { color: var(--muted); font: 500 10px/1 var(--font-serif), serif; letter-spacing: .06em; text-transform: uppercase; }
 .section-controls em { max-width: 150px; color: var(--muted); font: italic 11px/1.3 var(--font-serif), serif; }
 
 .tip-note {

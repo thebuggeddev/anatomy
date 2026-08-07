@@ -16,7 +16,7 @@ import type { Hotspot, Organ } from "../lib/anatomy-data";
 import type { AnatomyViewer, SectionAxis } from "../lib/three/viewer";
 import { SectionControls } from "./SectionControls";
 
-const SECTION_DEFAULTS = { axis: "free" as SectionAxis, depth: 0, flipped: false };
+const SECTION_DEFAULTS = { axis: "free" as SectionAxis, depth: 0, flipped: false, showPlane: true };
 
 type Props = {
   organ: Organ;
@@ -142,6 +142,11 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
     setSection((state) => ({ ...state, flipped }));
   };
 
+  const handleShowPlane = (shown: boolean) => {
+    const showPlane = viewerRef.current?.setSectionPlaneVisible(shown) ?? true;
+    setSection((state) => ({ ...state, showPlane }));
+  };
+
   const tools = [
     { id: "rotate", label: "Rotate", icon: RotateCcw, toggle: true },
     { id: "zoom", label: "Zoom", icon: Search, toggle: false },
@@ -185,9 +190,11 @@ export function OrganViewer({ organ, autoRotate, onAutoRotate, compare, onCompar
           axis={section.axis}
           depth={section.depth}
           flipped={section.flipped}
+          showPlane={section.showPlane}
           onAxis={handleAxis}
           onDepth={handleDepth}
           onFlip={handleFlip}
+          onShowPlane={handleShowPlane}
         />
       )}
 
