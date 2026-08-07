@@ -7,6 +7,7 @@ import {
   BookOpen,
   Bookmark,
   BrainCircuit,
+  Check,
   ChevronDown,
   CircleHelp,
   Compass,
@@ -139,11 +140,16 @@ export function AnatomyApp() {
             <button aria-label="Close library" className="mobile-close" onClick={() => setMobileLibrary(false)}><X size={17} /></button>
             <button aria-label="Saved organs"><Bookmark size={17} /></button>
           </div>
-          <div className="organ-list">
+          {/* Picking an organ is a single choice among many, so the list is a
+              radio group — the check mark has a programmatic equivalent rather
+              than being colour and an icon alone. */}
+          <div className="organ-list" role="radiogroup" aria-label="Organ library">
             {filteredOrgans.map((item) => (
               <button
                 type="button"
                 key={item.id}
+                role="radio"
+                aria-checked={organId === item.id}
                 className={`organ-item ${organId === item.id ? "active" : ""}`}
                 onClick={() => selectOrgan(item.id)}
                 onPointerEnter={() => prefetchOrgan(item.id)}
@@ -154,7 +160,7 @@ export function AnatomyApp() {
                   <OrganArt organ={item} asset="thumb" alt={`${item.name} thumbnail`} size={47} />
                 </span>
                 <span><b>{item.name}</b><small>{item.system}</small></span>
-                {organId === item.id && <Heart className="favorite" size={14} fill="currentColor" />}
+                {organId === item.id && <Check className="selected-mark" size={15} strokeWidth={2.6} aria-hidden />}
               </button>
             ))}
           </div>

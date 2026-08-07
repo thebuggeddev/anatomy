@@ -16,7 +16,7 @@ const OG_IMAGE = {
   url: "/og.jpg",
   width: 1200,
   height: 675,
-  alt: "An anatomical heart specimen floating above a plinth, beside the Anatomy Atelier wordmark",
+  alt: "An anatomical heart specimen floating in warm light, beside the Anatomy Atelier wordmark",
 };
 
 /**
