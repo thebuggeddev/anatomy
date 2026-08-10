@@ -1,4 +1,5 @@
 import {
+  Be_Vietnam_Pro,
   Cormorant_Garamond,
   DM_Sans,
   Noto_Naskh_Arabic,
@@ -16,6 +17,15 @@ const cormorantCyrillic = Cormorant_Garamond({ variable: "--font-serif", subsets
 const dmSans = DM_Sans({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
 const notoSansCyrillic = Noto_Sans({ variable: "--font-sans", subsets: ["cyrillic", "latin"] });
 
+// Vietnamese needs Latin Extended plus the precomposed tone marks Google ships
+// in the dedicated `vietnamese` subset. Requesting it only for `vi` keeps the
+// other Latin locales from paying for glyphs they never render.
+const cormorantVietnamese = Cormorant_Garamond({ variable: "--font-serif", subsets: ["latin", "latin-ext", "vietnamese"], weight: ["400", "500", "600"] });
+// DM Sans ships no Vietnamese subset, so `vi` uses Be Vietnam Pro — a
+// geometric sans drawn for Vietnamese diacritics, which keeps the tone marks
+// from colliding with ascenders the way a retrofitted face would.
+const beVietnamPro = Be_Vietnam_Pro({ variable: "--font-sans", subsets: ["latin", "latin-ext", "vietnamese"], weight: ["400", "500", "600", "700"] });
+
 const devanagariSerif = Noto_Serif_Devanagari({ variable: "--font-serif", subsets: ["devanagari", "latin"], weight: ["400", "500", "600"] });
 const devanagariSans = Noto_Sans_Devanagari({ variable: "--font-sans", subsets: ["devanagari", "latin"] });
 
@@ -24,6 +34,7 @@ const arabicSans = Noto_Sans_Arabic({ variable: "--font-sans", subsets: ["arabic
 
 const webFonts: Partial<Record<ScriptGroup, { serif: { variable: string }; sans: { variable: string } }>> = {
   latin: { serif: cormorant, sans: dmSans },
+  vietnamese: { serif: cormorantVietnamese, sans: beVietnamPro },
   cyrillic: { serif: cormorantCyrillic, sans: notoSansCyrillic },
   devanagari: { serif: devanagariSerif, sans: devanagariSans },
   arabic: { serif: arabicSerif, sans: arabicSans },
