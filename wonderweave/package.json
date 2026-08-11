@@ -1,0 +1,56 @@
+{
+  "name": "site-creator-vinext-starter",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext dev",
+    "dev:live": "node scripts/run-with-live-model.mjs npm run dev",
+    "build": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext build",
+    "build:next": "next build",
+    "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
+    "preflight": "npm run secrets:check && npm run secrets:scan",
+    "secrets:check": "node scripts/check-secret-contract.mjs",
+    "secrets:runtime": "node scripts/check-secret-contract.mjs --runtime",
+    "secrets:scan": "node scripts/scan-secrets.mjs",
+    "secrets:scan:history": "node scripts/scan-secrets.mjs --history",
+    "test": "npm run preflight && npm run build && npm run lint",
+    "test:e2e:live": "node scripts/run-with-live-model.mjs npx playwright test",
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next --ignore-pattern test-results",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@openai/agents": "^0.14.2",
+    "drizzle-orm": "0.45.2",
+    "gsap": "^3.15.0",
+    "lucide-react": "^1.28.0",
+    "next": "16.3.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.50.0",
+    "@cloudflare/workers-types": "^5.20260804.1",
+    "@playwright/test": "1.62.1",
+    "@tailwindcss/postcss": "4.2.1",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "^0.185.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "@vitejs/plugin-rsc": "0.5.26",
+    "drizzle-kit": "0.31.10",
+    "eslint": "9.39.4",
+    "eslint-config-next": "16.3.0",
+    "react-server-dom-webpack": "19.2.8",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "vinext": "0.0.50",
+    "vite": "8.2.0",
+    "wrangler": "4.118.0"
+  },
+  "type": "module"
+}
