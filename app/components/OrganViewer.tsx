@@ -296,7 +296,7 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
       <div className="viewer-glow" style={{ "--organ-accent": organ.accent } as React.CSSProperties} />
       <div ref={mountRef} className="three-mount" />
 
-      <div className="viewer-tools" aria-label={t.tools.label}>
+      <div className="viewer-tools" role="group" aria-label={t.tools.label}>
         {tools.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -332,7 +332,7 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
       )}
 
       {/* Screen-reader equivalent of the dots, which live in the canvas. */}
-      <ul className="hotspot-index" aria-label={t.viewer.structures}>
+      <ul className="hotspot-index" aria-label={t.viewer.structures} role="list">
         {organ.hotspots.map((hotspot) => (
           <li key={hotspot.id}>{hotspot.label}: {hotspot.detail}</li>
         ))}

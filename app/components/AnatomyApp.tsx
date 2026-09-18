@@ -173,7 +173,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     <main className="app-shell">
       <div className="creator-watermark">Created-By Ashim and The Bugged Dev</div>
       <header className="topbar">
-        <button className="brand" type="button" onClick={() => selectOrgan("heart")} aria-label={t.brand.home}>
+        <button className="brand" type="button" onClick={() => selectOrgan("heart")} aria-label={`${t.brand.home} Anatomy Atelier ${t.brand.tagline}`}>
           <strong>Anatomy Atelier<sup>✦</sup></strong>
           <em>{t.brand.tagline}</em>
         </button>
@@ -189,7 +189,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search.placeholder} />
         </label>
         <LanguageSwitcher locale={locale} t={t} />
-        <button className="profile" aria-label={t.profile.open}><span>MA</span><ChevronDown size={15} /></button>
+        <button className="profile" aria-label={`${t.profile.open} MA`}><span>MA</span><ChevronDown size={15} /></button>
         <button className="mobile-library-trigger" onClick={() => setMobileLibrary(true)} aria-label={t.library.open}><LibraryBig size={20} /></button>
       </header>
 
@@ -202,11 +202,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           </div>
           <div className="organ-list">
             {filteredOrgans.map((item) => (
-              <button
-                type="button"
+              <a
+
+                href={`/${locale}/${item.id}`}
                 key={item.id}
                 className={`organ-item ${organId === item.id ? "active" : ""}`}
-                onClick={() => selectOrgan(item.id)}
                 onPointerEnter={() => prefetchOrgan(item.id)}
                 onFocus={() => prefetchOrgan(item.id)}
                 style={{ "--item-accent": item.accent } as React.CSSProperties}
@@ -216,7 +216,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
                 </span>
                 <span><b>{item.name}</b><small>{item.system}</small></span>
                 {organId === item.id && <Heart className="favorite" size={14} fill="currentColor" />}
-              </button>
+              </a>
             ))}
           </div>
           <button className="view-all" onClick={() => setQuery("")}>{t.library.viewAll} <ArrowRight size={14} /></button>
@@ -280,6 +280,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
       <section className="learning-cards" aria-label={format(t.cards.resources, { organ: organ.name })}>
         <article className="curiosity-card">
+          <h3 className="sr-only">Quote</h3>
           <span>✿</span><p>{t.library.quoteLine1}<br />{t.library.quoteLine2}</p><em>{t.library.quoteSign}</em>
         </article>
         <article>
